@@ -1,0 +1,339 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<meta name="theme-color" content="#2f6f62">
+<link rel="icon" href="../gemeinsam/logo.svg" type="image/svg+xml">
+<title>Für Maike – Unsere Familien-App</title>
+<style>
+  @page { size: A5; margin: 0; }
+  :root { --gruen:#2f6f62; --gruen-hell:#e3efe9; --rot:#b8453a; --gold:#c9a24a; --text:#2b2b2b; --leise:#6b6b6b; --creme:#fbf8f2; --blau:#d7ecf0; }
+  * { box-sizing: border-box; }
+  html, body { margin:0; padding:0; }
+  body { font-family: Inter, "Noto Color Emoji", sans-serif; color: var(--text); font-size: 10.2pt; line-height: 1.42; }
+  .seite { width:148mm; height:210mm; position:relative; overflow:hidden; page-break-after: always; background: white; padding: 13mm 12mm 12mm; }
+  .seite:last-child { page-break-after: auto; }
+  /* Rahmen */
+  .seite::before { content:""; position:absolute; inset:5mm; border:1.2pt solid var(--gruen); border-radius:5mm; pointer-events:none; }
+  .seite::after { content:""; position:absolute; inset:6.4mm; border:0.5pt dashed var(--gold); border-radius:4mm; pointer-events:none; }
+  .ecke { position:absolute; font-size:13pt; color: var(--gold); }
+  .ecke.ol{top:7.5mm;left:8.5mm}.ecke.or{top:7.5mm;right:8.5mm}.ecke.ul{bottom:7.5mm;left:8.5mm}.ecke.ur{bottom:7.5mm;right:8.5mm}
+  .fuss { position:absolute; bottom:8.5mm; left:0; right:0; text-align:center; font-size:7.5pt; color: var(--leise); letter-spacing:.06em; }
+  h1 { font-family: "Inter Display", Inter; font-weight:800; color: var(--gruen); font-size: 20pt; line-height:1.1; margin: 0 0 2mm; }
+  h2 { font-family: "Inter Display", Inter; font-weight:800; color: var(--gruen); font-size: 15pt; margin: 0 0 1.5mm; line-height:1.15; }
+  h3 { font-size: 10.5pt; margin: 3mm 0 1mm; color: var(--gruen); }
+  p { margin: 0 0 2mm; }
+  .leise { color: var(--leise); font-size: 8.8pt; }
+  .schritt-kopf { display:flex; align-items:center; gap:3.5mm; margin-bottom: 3mm; }
+  .nr { flex: none; width: 13mm; height: 13mm; border-radius: 50%; background: var(--rot); color: white; font-weight: 800; font-size: 17pt; display:flex; align-items:center; justify-content:center; box-shadow: 0 0 0 1.2mm #f3dcd8; }
+  .schritt-kopf small { display:block; color: var(--leise); font-size: 8.5pt; font-weight:500; }
+  ol.tun { margin: 0 0 2mm; padding: 0; list-style: none; counter-reset: t; }
+  ol.tun li { counter-increment: t; position: relative; padding: 0 0 0 8mm; margin: 0 0 2.2mm; }
+  ol.tun li::before { content: counter(t); position:absolute; left:0; top:0; width:5.4mm; height:5.4mm; border-radius:50%; border:1pt solid var(--gruen); color: var(--gruen); font-weight:700; font-size:8pt; display:flex; align-items:center; justify-content:center; }
+  b, strong { font-weight: 700; }
+  .knopf { display:inline-block; background: var(--gruen); color:white; border-radius: 1.6mm; padding: 0.2mm 2mm; font-weight:600; font-size: 9pt; white-space:nowrap; }
+  .knopf.weiss { background:white; color: var(--text); border: 0.8pt solid #cfcabf; }
+  .knopf.blau { background:#0b57d0; }
+  .tipp { background: var(--creme); border-left: 1.2mm solid var(--gold); border-radius: 0 2mm 2mm 0; padding: 2.2mm 3mm; margin: 2.5mm 0; font-size: 9pt; }
+  .tipp b:first-child { color: #8a6a1f; }
+  .gut { background: var(--gruen-hell); border-left: 1.2mm solid var(--gruen); }
+  .gut b:first-child { color: var(--gruen); }
+  .zeile { display:flex; gap: 5mm; align-items:flex-start; }
+  .zeile > .text { flex: 1; }
+  /* Handy-Rahmen */
+  .handy { flex:none; width: 40mm; border: 1.6mm solid #242424; border-radius: 5mm; overflow:hidden; background:#242424; box-shadow: 0 1mm 3mm rgba(0,0,0,.18); }
+  .handy img { display:block; width:100%; border-radius: 3mm; }
+  .handy.klein { width: 31mm; border-width: 1.2mm; border-radius: 4mm; }
+  .handy.klein img { border-radius: 2.6mm; }
+  /* Nachgebaute Android-/Chrome-Ansichten */
+  .screen { width: 38mm; flex:none; border: 1.6mm solid #242424; border-radius: 5mm; background: #fff; overflow: hidden; font-size: 7.4pt; box-shadow: 0 1mm 3mm rgba(0,0,0,.18); }
+  .screen .status { background:#f1f3f4; height: 4mm; font-size:5.5pt; color:#555; padding: 0.6mm 2.5mm; display:flex; justify-content:space-between; }
+  .screen .adresse { background:#f1f3f4; display:flex; align-items:center; gap:1.5mm; padding: 1.2mm 2mm 1.8mm; }
+  .screen .adresse .feld { flex:1; background:#fff; border-radius: 3mm; padding: 1mm 2mm; color:#333; font-size:6.4pt; white-space:nowrap; overflow:hidden; display:flex; gap:1mm; align-items:center; }
+  .screen .punkte { font-size: 10pt; font-weight:900; line-height:1; color:#333; padding: 0 0.5mm; }
+  .screen .punkte.an { background: #ffe9a8; border-radius: 50%; width:5mm; height:5mm; display:flex; align-items:center; justify-content:center; box-shadow: 0 0 0 0.6mm var(--rot); }
+  .screen .menu { margin: 0 0 0 auto; width: 30mm; background:#fff; box-shadow: 0 0.6mm 2mm rgba(0,0,0,.25); border-radius: 1.5mm; padding: 1mm 0; position: relative; top: -1mm; right: 1mm; }
+  .screen .menu div { padding: 1.1mm 2.5mm; color:#222; }
+  .screen .menu div.hell { background: #ffe9a8; font-weight:700; outline: 0.6mm solid var(--rot); outline-offset:-0.6mm; }
+  .screen .inhalt { padding: 2mm; color:#555; min-height: 18mm; background: #f6f4ef; }
+  .dialog { margin: 3mm 1.5mm 3mm; background:#fff; border-radius: 3mm; padding: 2.5mm; box-shadow: 0 0.6mm 2.5mm rgba(0,0,0,.25); }
+  .dialog .titel { font-weight: 700; font-size: 8pt; margin-bottom: 1.5mm; color:#222; }
+  .dialog .app { display:flex; align-items:center; gap: 1.5mm; margin-bottom: 2mm; }
+  .dialog .app img { width: 6mm; height:6mm; border-radius: 1.5mm; }
+  .dialog .knoepfe { display:flex; justify-content:flex-end; gap: 2mm; font-size:6.8pt; color:#0b57d0; font-weight: 700; }
+  .dialog .knoepfe .hell { background:#ffe9a8; outline: 0.6mm solid var(--rot); border-radius: 1mm; padding: 0 1mm; }
+  .homescreen { background: linear-gradient(160deg,#355c7d,#6c5b7b 60%,#c06c84); padding: 4mm 3mm 6mm; display:grid; grid-template-columns: repeat(3,1fr); gap: 3mm 1mm; text-align:center; color:white; font-size:5.8pt; }
+  .homescreen .ic { width: 7.5mm; height:7.5mm; border-radius: 50%; margin: 0 auto 0.6mm; background: rgba(255,255,255,.35); }
+  .homescreen img.ic { background: none; box-shadow: 0 0 0 0.6mm #ffe9a8, 0 0 0 1.2mm var(--rot); }
+  /* QR-Feld */
+  .qr { width: 44mm; height: 44mm; flex:none; border: 1pt dashed var(--rot); border-radius: 3mm; display:flex; align-items:center; justify-content:center; text-align:center; color: var(--rot); font-size: 8pt; padding: 3mm; background: repeating-linear-gradient(45deg, #fff, #fff 3mm, #fdf6f4 3mm, #fdf6f4 6mm); }
+  .qr img { width: 100%; height: 100%; }
+  .qr.voll { border: 1pt solid #ddd; background:#fff; padding: 2mm; }
+  /* Pfad (Einstellungen) */
+  .pfad { display:flex; flex-wrap:wrap; align-items:center; gap: 1.2mm; margin: 2mm 0 3mm; }
+  .pfad span { background: var(--gruen-hell); color: var(--gruen); border-radius: 3mm; padding: 0.8mm 2.4mm; font-weight:600; font-size: 8.6pt; }
+  .pfad i { font-style: normal; color: var(--gold); font-weight: 800; }
+  /* Funktionen */
+  .raster { display:grid; grid-template-columns: 1fr 1fr; gap: 7mm 5mm; margin-top: 5mm; }
+  .funktion { display:flex; gap: 3mm; align-items:flex-start; }
+  .funktion .handy.klein { width: 30mm; }
+  .funktion h3 { margin: 0 0 1mm; font-size: 9.6pt; }
+  .funktion p { font-size: 8.3pt; line-height:1.35; color:#444; margin:0; }
+  /* Titelseite */
+  .titel-seite { background: radial-gradient(circle at 50% 38%, #eef7f9 0, #fff 62%); text-align:center; }
+  .titel-seite .logo { width: 88mm; margin: 9mm auto 2mm; display:block; }
+  .titel-seite .ueber { letter-spacing: .3em; text-transform: uppercase; color: var(--rot); font-weight:700; font-size: 8.5pt; margin-top: 2mm; }
+  .titel-seite h1 { font-size: 25pt; margin: 3mm 0 2mm; }
+  .titel-seite .unter { font-size: 11pt; color: #555; margin: 0 10mm; }
+  .brief { margin: 7mm 6mm 0; text-align:left; background: var(--creme); border-radius: 3mm; padding: 4mm 5mm; font-size: 9.8pt; position: relative; }
+  .brief .gruss { text-align:right; font-weight:600; color: var(--gruen); margin: 1mm 0 0; }
+  .schnee { position:absolute; color: #bcdbe2; font-size: 11pt; }
+  .tuerchen { display:inline-block; margin-top: 5mm; border:1.2pt solid var(--rot); color: var(--rot); border-radius: 2mm; padding: 1mm 4mm; font-weight:800; letter-spacing:.08em; font-size:9pt; }
+  .uebersicht { list-style:none; padding:0; margin: 4mm 0; }
+  .uebersicht li { display:flex; gap: 3mm; align-items:center; padding: 2.4mm 0; border-bottom: 0.6pt dashed #d8d2c4; }
+  .uebersicht li .nr { width: 9mm; height:9mm; font-size: 12pt; box-shadow:none; }
+  .uebersicht li small { display:block; color: var(--leise); font-size: 8.5pt; }
+  .haken { display:inline-block; width: 4.5mm; height: 4.5mm; border: 1pt solid var(--gruen); border-radius: 1mm; margin-left:auto; flex:none; }
+  .ende { text-align:center; }
+  .ende .logo { width: 60mm; margin: 2mm auto 1mm; display:block; }
+  .faq h3 { margin-top: 2.6mm; font-size: 9.6pt; }
+  .faq p { font-size: 8.8pt; color:#444; }
+
+  /* Bildschirm-Version */
+  @media screen {
+    html { background: #eef4f1; }
+    body { font-size: 16px; }
+    .seite { width: auto; max-width: 560px; height: auto; margin: 16px auto; border-radius: 18px; padding: 34px 22px 46px; box-shadow: 0 2px 10px rgba(0,0,0,.08); }
+    .seite::before { inset: 7px; } .seite::after { inset: 10px; }
+    .ecke.ol{top:12px;left:14px}.ecke.or{top:12px;right:14px}.ecke.ul{bottom:12px;left:14px}.ecke.ur{bottom:12px;right:14px}
+    .fuss { bottom: 16px; }
+    .titel-seite .logo { width: 78%; }
+    h1 { font-size: 27px; } h2 { font-size: 22px; }
+    .handy { width: 36%; } .handy.klein { width: 34%; }
+    .funktion .handy.klein { width: 38%; }
+    .raster { grid-template-columns: 1fr; }
+    .screen { width: 46%; font-size: 10px; margin-bottom: 10px; }
+    .zeile:has(.screen) { flex-wrap: wrap; justify-content: center !important; gap: 10px; }
+    .leise, .tipp, .faq p, .funktion p { font-size: 14px; }
+    .uebersicht li small { font-size: 13px; }
+  }
+  .gross-knopf { display:block; text-align:center; background: var(--rot); color: white; text-decoration: none; font-weight: 800; font-size: 18px; border-radius: 14px; padding: 16px; margin: 6px 0 10px; box-shadow: 0 3px 0 #8d3129; }
+  .haken { cursor: pointer; } .haken.an { background: var(--gruen); box-shadow: inset 0 0 0 2px #fff; }
+</style>
+</head>
+<body>
+
+<!-- 1 Titel -->
+<section class="seite titel-seite">
+  <span class="ecke ol">✦</span><span class="ecke or">✦</span><span class="ecke ul">✦</span><span class="ecke ur">✦</span>
+  <span class="schnee" style="top:16mm;left:20mm">❄</span><span class="schnee" style="top:30mm;right:18mm;font-size:15pt">❄</span>
+  <span class="schnee" style="top:70mm;left:14mm;font-size:8pt">❄</span><span class="schnee" style="top:62mm;right:24mm;font-size:8pt">❄</span>
+  <div class="ueber">Für Maike</div>
+  <img class="logo" src="bilder/logo.svg" alt="Team Bieler">
+  <h1>Unsere Familien-App</h1>
+  <p class="unter">Ein Türchen für weniger Kopfkram: Einkauf, Termine, Bringen, Geburtstage und alles, woran wir sonst denken müssen.</p>
+  <div class="brief">
+    <p>Liebe Maike,</p>
+    <p style="margin:0">hinter diesem Türchen steckt etwas, das uns beiden den Alltag leichter machen soll: Wir sehen dieselben Listen, die App denkt mit, und du musst nicht mehr alles im Kopf behalten. In ein paar Minuten ist sie auf deinem Handy. Diese Anleitung zeigt dir jeden Schritt.</p>
+    <p class="gruss">Frohe Adventszeit! Dein Matthias ♥</p>
+  </div>
+</section>
+
+<!-- 2 Übersicht -->
+<section class="seite">
+  <span class="ecke ol">✦</span><span class="ecke or">✦</span><span class="ecke ul">✦</span><span class="ecke ur">✦</span>
+  <h1>So kommt die App auf dein Handy</h1>
+  <p>Du brauchst nur dein Samsung, Internet und etwa <b>10 Minuten</b>. Du musst nichts im Play Store herunterladen und brauchst kein Konto und kein Passwort.</p>
+  <ul class="uebersicht">
+    <li><span class="nr">1</span><span><b>Unserer Familie beitreten</b><small>Code scannen, dann bist du mit meinem Handy verbunden</small></span><span class="haken"></span></li>
+    <li><span class="nr">2</span><span><b>App auf den Startbildschirm holen</b><small>Dann öffnest du sie wie jede andere App</small></span><span class="haken"></span></li>
+    <li><span class="nr">3</span><span><b>Erinnerungen einschalten</b><small>Morgens und abends ein kurzer Hinweis</small></span><span class="haken"></span></li>
+    <li><span class="nr">4</span><span><b>Samsung-Akku-Tipp</b><small>Damit die Erinnerungen auch wirklich ankommen</small></span><span class="haken"></span></li>
+    <li><span class="nr">★</span><span><b>Losstöbern</b><small>Was die App alles kann</small></span><span class="haken"></span></li>
+  </ul>
+  <div class="tipp"><b>Wichtig:</b> Bitte nimm für alles den Browser <b>Chrome</b> (das bunte runde Symbol), nicht „Samsung Internet“. Mit Chrome klappen Installieren und Erinnerungen am zuverlässigsten.</div>
+  <div class="tipp gut"><b>Gut zu wissen:</b> Alles, was du einträgst, sehe ich sofort auf meinem iPhone, und umgekehrt. Ohne Internet geht es auch, dann wird später abgeglichen.</div>
+  <div class="fuss">TEAM BIELER · ADVENT 2026</div>
+</section>
+
+<!-- 3 Beitreten -->
+<section class="seite">
+  <span class="ecke ol">✦</span><span class="ecke or">✦</span><span class="ecke ul">✦</span><span class="ecke ur">✦</span>
+  <div class="schritt-kopf"><span class="nr">1</span><div><h2>Unserer Familie beitreten</h2><small>Damit wir dieselben Listen sehen</small></div></div>
+  <div id="samsung" class="tipp" hidden><b>Achtung, du bist gerade in „Samsung Internet“.</b> Bitte schließ diese Seite, öffne <b>Chrome</b>, tippe oben in die Adresszeile auf das <b>Kamera-Symbol</b> und scanne den Code auf deinem Zettel noch einmal.</div>
+  <div id="mit-code">
+    <p>Tippe auf diesen Knopf. Unsere Startseite öffnet sich in einem neuen Tab, und dein Handy wird mit meinem verbunden.</p>
+    <a id="beitreten" class="gross-knopf" href="../" target="_blank" rel="noopener">🎄 Jetzt unserer Familie beitreten</a>
+    <p class="leise">Diese Anleitung bleibt im anderen Tab offen. Du findest sie über das Tab-Symbol oben rechts in Chrome.</p>
+  </div>
+  <div id="ohne-code" class="tipp" hidden><b>Hier fehlt dein Schlüssel.</b> Öffne diese Anleitung bitte über den QR-Code auf deinem Zettel aus dem Adventskalender (in Chrome: Adresszeile → Kamera-Symbol → Code scannen).</div>
+  <p>Jetzt öffnet sich die Startseite mit unserem <b>Team-Bieler-Logo</b>. Das war's schon: Dein Handy ist jetzt mit meinem verbunden.</p>
+  <div class="zeile" style="margin-top:3mm">
+    <div class="handy klein"><img src="bilder/start.jpg" alt=""></div>
+    <div class="text">
+      <div class="tipp gut"><b>So prüfst du es:</b> Scroll auf der Startseite ganz nach unten. Unter <b>🔄 Handys verbinden</b> steht <b>„Verbunden“</b>. Nach ein paar Sekunden siehst du unsere Einkaufsliste, Aufgaben und Termine.</div>
+      <div class="tipp"><b>Klappt es nicht?</b> Ich kann dir den Einladungslink auch per WhatsApp schicken. Tippe ihn an. Öffnet er sich nicht in Chrome, tippe oben rechts auf <b>⋮</b> und dann auf <b>„In Chrome öffnen“</b>.</div>
+    </div>
+  </div>
+  <p class="leise" style="margin-top:2mm">Der Code ist wie ein Hausschlüssel für unsere Listen. Bitte nicht weitergeben.</p>
+  <div class="fuss">SCHRITT 1 VON 4</div>
+</section>
+
+<!-- 4 Startbildschirm -->
+<section class="seite">
+  <span class="ecke ol">✦</span><span class="ecke or">✦</span><span class="ecke ul">✦</span><span class="ecke ur">✦</span>
+  <div class="schritt-kopf"><span class="nr">2</span><div><h2>App auf den Startbildschirm</h2><small>Dann ist sie immer nur einen Tipp entfernt</small></div></div>
+  <p>Du bist noch in Chrome auf unserer Startseite? Dann:</p>
+  <ol class="tun">
+    <li>Tippe oben rechts auf die <b>drei Punkte ⋮</b>.</li>
+    <li>Tippe auf <b>„Zum Startbildschirm hinzufügen“</b>. Bei manchen Handys heißt es <b>„App installieren“</b>.</li>
+    <li>Tippe im kleinen Fenster auf <b>„Installieren“</b> (manchmal danach noch auf <b>„Hinzufügen“</b>).</li>
+  </ol>
+  <div class="zeile" style="justify-content:space-between; margin: 3mm 0 3mm">
+    <div class="screen">
+      <div class="status"><span>9:41</span><span>▲ ▮</span></div>
+      <div class="adresse"><div class="feld">🔒 …github.io/Familie</div><span class="punkte an">⋮</span></div>
+      <div class="menu">
+        <div>Neuer Tab</div><div>Verlauf</div><div>Teilen …</div>
+        <div class="hell">Zum Startbildschirm hinzufügen</div>
+        <div>Einstellungen</div>
+      </div>
+    </div>
+    <div class="screen">
+      <div class="status"><span>9:41</span><span>▲ ▮</span></div>
+      <div class="inhalt" style="padding:0; background:#888">
+        <div style="height:6mm"></div>
+        <div class="dialog">
+          <div class="titel">App installieren</div>
+          <div class="app"><img src="bilder/app-icon.png" alt=""><div><b>Familie Bieler</b><br><span style="color:#777">github.io</span></div></div>
+          <div class="knoepfe"><span>Abbrechen</span><span class="hell">Installieren</span></div>
+        </div>
+        <div style="height:14mm"></div>
+      </div>
+    </div>
+    <div class="screen">
+      <div class="status" style="background:#355c7d;color:#fff"><span>9:41</span><span>▲ ▮</span></div>
+      <div class="homescreen">
+        <div><span class="ic" style="display:block"></span>Uhr</div><div><span class="ic" style="display:block"></span>Kalender</div><div><span class="ic" style="display:block"></span>Chrome</div>
+        <div><span class="ic" style="display:block"></span>WhatsApp</div><div><img class="ic" src="bilder/app-icon.png" alt="" style="display:block">Familie</div><div><span class="ic" style="display:block"></span>Kamera</div>
+      </div>
+    </div>
+  </div>
+  <p>Auf deinem Startbildschirm liegt jetzt die App <b>„Familie“</b> mit unserem Team-Bieler-Logo. Ab jetzt öffnest du sie immer dort und nicht mehr über Chrome.</p>
+  <div class="tipp"><b>Tipp:</b> Zieh das Symbol mit dem Finger dahin, wo du es oft siehst, zum Beispiel in die untere Leiste neben WhatsApp.</div>
+  <div class="fuss">SCHRITT 2 VON 4</div>
+</section>
+
+<!-- 5 Benachrichtigungen -->
+<section class="seite">
+  <span class="ecke ol">✦</span><span class="ecke or">✦</span><span class="ecke ul">✦</span><span class="ecke ur">✦</span>
+  <div class="schritt-kopf"><span class="nr">3</span><div><h2>Erinnerungen einschalten</h2><small>Die App denkt für dich mit, auch wenn sie zu ist</small></div></div>
+  <div class="zeile">
+    <div class="text">
+      <ol class="tun">
+        <li>Öffne die App <b>„Familie“</b> von deinem Startbildschirm.</li>
+        <li>Scroll ganz nach unten und tippe auf <b>🔔 Benachrichtigungen</b>.</li>
+        <li>Bei <b>„Wer nutzt dieses Handy?“</b> wählst du <b>Maike</b>.</li>
+        <li>Lass die Häkchen bei <b>Morgens</b> und <b>Abends</b> gesetzt.</li>
+        <li>Tippe auf den grünen Knopf <span class="knopf">Benachrichtigungen einschalten</span></li>
+        <li>Es fragt, ob die App dir Benachrichtigungen senden darf. Tippe auf <b>„Zulassen“</b>.</li>
+        <li>Zum Ausprobieren: <span class="knopf weiss">Probe auf diesem Handy</span>. Kurz darauf kommt eine Test-Nachricht.</li>
+      </ol>
+    </div>
+    <div class="handy"><img src="bilder/push.jpg" alt=""></div>
+  </div>
+  <h3>Was dann kommt</h3>
+  <p style="font-size:9.2pt"><b>Morgens gegen 6:30</b> siehst du, was heute ansteht. <b>Abends gegen 19:30</b> erfährst du, was du für morgen vorbereiten musst: wer Tilda in die Kita und Benno zum Bus bringt, Sportzeug für Benno, Müll, ein Geschenk für den nächsten Geburtstag. Aufgaben, die mir zugeteilt sind, bekommst du nicht. Ist nichts los, kommt auch nichts.</p>
+  <div class="fuss">SCHRITT 3 VON 4</div>
+</section>
+
+<!-- 6 Akku -->
+<section class="seite">
+  <span class="ecke ol">✦</span><span class="ecke or">✦</span><span class="ecke ul">✦</span><span class="ecke ur">✦</span>
+  <div class="schritt-kopf"><span class="nr">4</span><div><h2>Samsung-Akku-Tipp</h2><small>Damit die Erinnerungen pünktlich ankommen</small></div></div>
+  <p>Samsung-Handys schicken Apps gern in den „Tiefschlaf“, um Akku zu sparen. Dann kommen Erinnerungen zu spät oder gar nicht. So nimmst du Chrome davon aus (die Familien-App läuft über Chrome):</p>
+  <ol class="tun">
+    <li>Öffne die <b>Einstellungen</b> ⚙️ deines Handys.</li>
+    <li>Tippe auf <b>Akku</b> (bei manchen Handys: <b>Akku und Gerätewartung</b> → <b>Akku</b>).</li>
+    <li>Tippe auf <b>Hintergrundnutzungslimits</b>.</li>
+    <li>Tippe auf <b>„Nie in Standby versetzte Apps“</b>, dann oben auf <b>+</b>.</li>
+    <li>Setze ein Häkchen bei <b>Chrome</b> und tippe auf <b>Hinzufügen</b>.</li>
+  </ol>
+  <div class="pfad"><span>⚙️ Einstellungen</span><i>›</i><span>Akku</span><i>›</i><span>Hintergrundnutzungslimits</span><i>›</i><span>Nie in Standby versetzte Apps</span><i>›</i><span>+ Chrome</span></div>
+  <div class="tipp"><b>Steht Chrome dort unter „Apps im Standby“ oder „Apps im Tiefschlaf“?</b> Dann tippe Chrome an und nimm es dort heraus.</div>
+  <div class="tipp"><b>Zusätzlich sinnvoll:</b> Halte das Familie-Symbol gedrückt → <b>App-Info</b> (ⓘ) → <b>Benachrichtigungen</b> → muss <b>an</b> sein.</div>
+  <div class="tipp gut" style="margin-top:4mm"><b>Geschafft!</b> 🎉 Hak alle vier Schritte in der Übersicht oben ab. Jetzt bist du offiziell im Team Bieler digital dabei.</div>
+  <div class="fuss">SCHRITT 4 VON 4</div>
+</section>
+
+<!-- 7 Was die App kann I -->
+<section class="seite">
+  <span class="ecke ol">✦</span><span class="ecke or">✦</span><span class="ecke ul">✦</span><span class="ecke ur">✦</span>
+  <h1>Was die App alles kann</h1>
+  <p class="leise">Alles, was einer von uns einträgt, sieht der andere sofort.</p>
+  <div class="raster">
+    <div class="funktion"><div class="handy klein"><img src="bilder/heute.jpg" alt=""></div><div><h3>☀️ Heute</h3><p>Ganz oben auf der Startseite: Termine, fällige Aufgaben, wer bringt, und was es abends gibt. Erledigtes einfach abhaken.</p></div></div>
+    <div class="funktion"><div class="handy klein"><img src="bilder/einkauf.jpg" alt=""></div><div><h3>🛒 Einkauf</h3><p>Listen für LIDL, DM, Heimweg, IKEA, Baumarkt und Apotheke. Zutaten aus dem Essensplan landen automatisch drauf. Im Laden abhaken, fertig.</p></div></div>
+    <div class="funktion"><div class="handy klein"><img src="bilder/essen.jpg" alt=""></div><div><h3>🍽️ Essensplan</h3><p>Die Woche von Freitag bis Donnerstag planen, passend zu deinem Wocheneinkauf. Mit unseren Familienrezepten.</p></div></div>
+    <div class="funktion"><div class="handy klein"><img src="bilder/vorrat.jpg" alt=""></div><div><h3>🧻 Vorrat</h3><p>Milch, Klopapier oder Kaffee wird knapp? Antippen, schon steht es auf der richtigen Einkaufsliste.</p></div></div>
+  </div>
+  <div class="fuss">TEAM BIELER · ADVENT 2026</div>
+</section>
+
+<!-- 8 Was die App kann II -->
+<section class="seite">
+  <span class="ecke ol">✦</span><span class="ecke or">✦</span><span class="ecke ul">✦</span><span class="ecke ur">✦</span>
+  <h1>… und noch mehr</h1>
+  <div class="raster">
+    <div class="funktion"><div class="handy klein"><img src="bilder/aufgaben.jpg" alt=""></div><div><h3>✅ Aufgaben</h3><p>Müll, Arzttermine, Elternabende und Routinen. Jede Aufgabe kann einem von uns gehören oder allen.</p></div></div>
+    <div class="funktion"><div class="handy klein"><img src="bilder/bringen.jpg" alt="" style="aspect-ratio:auto"></div><div><h3>🚸 Bring-Plan</h3><p>Wer bringt morgens Tilda in die Kita und Benno zum Bus? Tauschen geht mit einem Tipp.</p></div></div>
+    <div class="funktion"><div class="handy klein"><img src="bilder/kinder.jpg" alt=""></div><div><h3>🎒 Schule & Kita</h3><p>Nachrichten aus DieSchulApp oder Kindy hineinkopieren. Die App macht Termine und „Mitgeben“-Erinnerungen daraus.</p></div></div>
+    <div class="funktion"><div class="handy klein"><img src="bilder/geburtstage.jpg" alt=""></div><div><h3>🎂 Geburtstage</h3><p>Alle Geburtstage, Geschenkideen sammeln und rechtzeitig erinnert werden. Nie wieder auf den letzten Drücker.</p></div></div>
+  </div>
+  <div class="tipp" style="margin-top:5mm"><b>Außerdem:</b> Unter <b>📅 Woche</b> siehst du Termine aus unseren Kalendern, Aufgaben und Essen für die ganze Woche auf einen Blick.</div>
+  <div class="fuss">TEAM BIELER · ADVENT 2026</div>
+</section>
+
+<!-- 9 Hilfe & Ende -->
+<section class="seite ende">
+  <span class="ecke ol">✦</span><span class="ecke or">✦</span><span class="ecke ul">✦</span><span class="ecke ur">✦</span>
+  <h2>Falls mal was hakt</h2>
+  <div class="faq" style="text-align:left">
+    <h3>Ich sehe meine Listen nicht, sie sind leer.</h3>
+    <p>Dann ist das Handy noch nicht verbunden. Öffne diese Anleitung in Chrome über den Zettel und tippe in Schritt 1 noch einmal auf den Knopf.</p>
+    <h3>Es kommen keine Erinnerungen.</h3>
+    <p>Öffne 🔔 Benachrichtigungen und tippe auf „Probe auf diesem Handy“. Kommt nichts, prüfe den Akku-Tipp aus Schritt 4 und ob Benachrichtigungen für Chrome erlaubt sind.</p>
+    <h3>Ich finde „Zum Startbildschirm hinzufügen“ nicht.</h3>
+    <p>Dann bist du wahrscheinlich in Samsung Internet oder in WhatsApp. Öffne die Seite in Chrome.</p>
+    <h3>Und sonst?</h3>
+    <p>Frag mich einfach. Ich helfe dir gern, am liebsten bei einem Glühwein. 😉</p>
+  </div>
+  <img class="logo" src="bilder/logo.svg" alt="Team Bieler" style="margin-top:6mm">
+  <p style="font-size:13pt; font-weight:800; color:var(--gruen); margin:2mm 0 0">Frohe Weihnachten, Team Bieler!</p>
+  <p style="font-size:14pt; margin: 1mm 0 0">🎄 ⭐ 🎁</p>
+</section>
+
+<script>
+(function () {
+  var m = location.hash.match(/familie=([0-9a-f]{32})/);
+  var knopf = document.getElementById("beitreten");
+  if (m) knopf.href = "../#familie=" + m[1];
+  document.getElementById("mit-code").hidden = !m;
+  document.getElementById("ohne-code").hidden = !!m;
+  document.getElementById("samsung").hidden = !/SamsungBrowser/i.test(navigator.userAgent);
+  var haken = document.querySelectorAll(".haken");
+  var gemerkt = JSON.parse(localStorage.getItem("familie.geraet.anleitung") || "[]");
+  Array.prototype.forEach.call(haken, function (h, i) {
+    if (gemerkt.indexOf(i) >= 0) h.classList.add("an");
+    h.addEventListener("click", function () {
+      h.classList.toggle("an");
+      var an = []; Array.prototype.forEach.call(haken, function (x, j) { if (x.classList.contains("an")) an.push(j); });
+      localStorage.setItem("familie.geraet.anleitung", JSON.stringify(an));
+    });
+  });
+})();
+</script>
+</body>
+</html>
