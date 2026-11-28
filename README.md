@@ -18,7 +18,7 @@ Kleine Web-App, die den Mental Load in der Familie verringern soll: Dinge, an di
 
 - **Heute** (`heute/`, auf der Startseite): Hinweise wie „Benno hat Sport“ (Mo + Do, nicht in den Ferien), heutige Google-Termine, überfällige und heute fällige Aufgaben zum Abhaken und das Essen des Tages. Feste Hinweise und Ferien stehen in `heute/heute-logik.js`. Tests: `node --test heute/heute-logik.test.js`.
 
-- **Benachrichtigungen** (`gemeinsam/benachrichtigungen.html`, Startseite → 🔔): Push-Erinnerungen aufs Handy, auch wenn die App zu ist. Gegen 6:30 Uhr, was heute ansteht (wer bringt laut Bring-Plan, Hinweise wie Sport, heute fällige und überfällige Aufgaben, also auch Müll und Geschenke vor Geburtstagen), gegen 19:30 Uhr, was man für morgen vorbereiten muss. Pro Handy wählbar: wer es nutzt (Aufgaben anderer Personen kommen dann nicht) und welche Uhrzeiten. Auf dem iPhone nur aus der App auf dem Home-Bildschirm (ab iOS 16.4).
+- **Benachrichtigungen** (`gemeinsam/benachrichtigungen.html`, Startseite → ⚙️ Einstellungen): Push-Erinnerungen aufs Handy, auch wenn die App zu ist. Gegen 6:30 Uhr, was heute ansteht (wer bringt laut Bring-Plan, Hinweise wie Sport, heute fällige und überfällige Aufgaben, also auch Müll und Geschenke vor Geburtstagen), gegen 19:30 Uhr, was man für morgen vorbereiten muss. Pro Handy wählbar: wer es nutzt (Aufgaben anderer Personen kommen dann nicht) und welche Uhrzeiten. Auf dem iPhone nur aus der App auf dem Home-Bildschirm (ab iOS 16.4).
   - Technik: Standard-Web-Push (VAPID), kein eigener Server. `sw.js` (Service Worker) zeigt die Nachrichten, `gemeinsam/push.js` legt das Abo an und speichert das Gerät im synchronisierten Key `familie.push.v1` = `[{id, name, personId, morgens, abends, abo}]`. `push/nachrichten.js` baut den Text, `push/senden.js` läuft per GitHub Actions (`.github/workflows/push.yml`, zweimal morgens und abends wegen Sommer-/Winterzeit, jede Runde nur einmal am Tag, gemerkt im Firestore-Dokument `push.status`), liest die Familiendaten per Firestore-REST und verschickt. Abgelaufene Abos werden entfernt.
   - Einrichtung: Repository-Secrets `FAMILIE_CODE` (aus dem Einladungslink hinter `#familie=`) und `VAPID_PRIVATE_KEY` (passt zum öffentlichen Schlüssel in `push/nachrichten.js`). Test: Actions → „Push-Benachrichtigungen“ → Run workflow → `test`. Tests: `node --test push/nachrichten.test.js`.
 
@@ -33,13 +33,13 @@ python3 -m http.server 8000
 
 Die Daten liegen im Browser (localStorage). Unter ⚙︎ gibt es *Sicherung herunterladen / einspielen*.
 
-**Handys verbinden:** Über *Handys verbinden* auf der Startseite startet man eine Familie und schickt den Einladungslink an die anderen. Danach werden alle Listen über Firebase Firestore abgeglichen (`gemeinsam/sync.js`, `gemeinsam/sync-firebase.js`). Änderungen werden per Drei-Wege-Merge zusammengeführt, nicht überschrieben, sodass z. B. gleichzeitiges Abhaken auf zwei Handys erhalten bleibt. Ohne Netz wird lokal weitergearbeitet und später nachgeladen.
+**Handys verbinden:** Über ⚙️ *Einstellungen* → *Handys verbinden* auf der Startseite startet man eine Familie und schickt den Einladungslink an die anderen. Danach werden alle Listen über Firebase Firestore abgeglichen (`gemeinsam/sync.js`, `gemeinsam/sync-firebase.js`). Änderungen werden per Drei-Wege-Merge zusammengeführt, nicht überschrieben, sodass z. B. gleichzeitiges Abhaken auf zwei Handys erhalten bleibt. Ohne Netz wird lokal weitergearbeitet und später nachgeladen.
 
 Erinnerungen: Die App zeigt beim Öffnen, was überfällig, heute oder bald fällig ist. Damit auch bei geschlossener App erinnert wird, lassen sich alle Aufgaben als `.ics` in den Handy-Kalender laden (mit Wiederholung und Alarm).
 
 ## Aufbau (für neue Module)
 
-- `index.html`: Startseite, verlinkt die Module.
+- `index.html`: Startseite mit der Heute-Karte und den Modulen als Kacheln (3 Spalten). `gemeinsam/einstellungen.html` bündelt Handys verbinden und Benachrichtigungen.
 - `gemeinsam/logo.svg`: Team-Bieler-Logo (nach Maikes T-Shirt-Design). App-Icons in `gemeinsam/icons/`, `manifest.webmanifest` für „Zum Home-Bildschirm“.
 - `gemeinsam/familie.js`: globales `Familie`-Objekt: `laden(key, fallback)`, `speichern(key, wert)`, `personen()`, `person(id)`, `personHinzufuegen(name)`, `isoDatum(date)`, `ausIso(iso)`, `heute()`, `exportieren()`, `importieren(obj)`.
 - `gemeinsam/style.css`: Basis-Styles. Variablen `--hg --karte --text --text-leise --akzent --akzent-text --rand --gefahr --ok --radius`, Klassen `.kopf .inhalt .karte .knopf .knopf.zweit .chip`.

@@ -12,11 +12,31 @@
   <link rel="stylesheet" href="gemeinsam/style.css">
   <link rel="stylesheet" href="heute/heute.css">
   <style>
-    .modul { display: flex; align-items: center; gap: 0.9rem; color: inherit; text-decoration: none; }
-    .modul .symbol { font-size: 1.8rem; }
-    .modul strong { display: block; }
-    .modul small { color: var(--text-leise); }
-    .logo-gross { display: block; width: min(40vw, 160px); height: auto; margin: 0 auto 0.6rem; }
+    .logo-gross { display: block; width: min(28vw, 110px); height: auto; margin: 0 auto 0.4rem; }
+    /* Bereiche als Kacheln, 3 Spalten wie App-Symbole */
+    .kacheln { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0.55rem; margin: 0.9rem 0; }
+    .kachel {
+      --f: var(--akzent);
+      position: relative; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 0.45rem;
+      aspect-ratio: 1 / 1; padding: 0.6rem 0.4rem; border-radius: 18px; text-align: center;
+      background: color-mix(in srgb, var(--f) 13%, var(--karte)); border: 1px solid color-mix(in srgb, var(--f) 22%, var(--rand));
+      color: var(--text); text-decoration: none; -webkit-tap-highlight-color: transparent;
+    }
+    .kachel:active { transform: scale(0.96); }
+    .kachel .ik { width: 3rem; height: 3rem; border-radius: 14px; display: grid; place-items: center; font-size: 1.7rem;
+      background: color-mix(in srgb, var(--f) 22%, var(--karte)); }
+    .kachel strong { font-size: 0.85rem; line-height: 1.2; overflow-wrap: anywhere; }
+    .kachel .zahl { position: absolute; top: 0.4rem; right: 0.4rem; min-width: 1.6rem; height: 1.6rem; padding: 0 0.45rem; border-radius: 999px;
+      background: var(--f); color: #fff; font-size: 0.85rem; font-weight: 700; display: grid; place-items: center; }
+    .kachel .zahl.warn { background: var(--gefahr); }
+    .kachel .zahl[hidden] { display: none; }
+    .f-einkauf { --f: #3f9a4a; } .f-essen { --f: #d9822b; } .f-aufgaben { --f: #2b7a9e; } .f-woche { --f: #5563c4; }
+    .f-bringen { --f: #c9a227; } .f-kinder { --f: #7a5bb5; } .f-vorrat { --f: #9a7550; } .f-geburtstage { --f: #c2456b; }
+    .f-einstellungen { --f: #7d848b; }
+    @media (prefers-color-scheme: dark) {
+      .kachel { background: color-mix(in srgb, var(--f) 20%, var(--karte)); border-color: color-mix(in srgb, var(--f) 35%, var(--rand)); }
+      .kachel .ik { background: color-mix(in srgb, var(--f) 35%, var(--karte)); }
+    }
   </style>
 </head>
 <body>
@@ -24,49 +44,18 @@
   <main class="inhalt">
     <img class="logo-gross" src="gemeinsam/logo.svg" alt="Team Bieler">
     <section id="heute" class="karte heute-karte" aria-label="Heute"></section>
-    <!-- Module: jeweils ein Ordner mit eigener index.html. Neue Module hier ergänzen. -->
-    <nav>
-      <a class="karte modul" href="essen/#einkauf">
-        <span class="symbol">🛒</span>
-        <span><strong>Einkaufsliste</strong><small>LIDL, DM, Heimweg und mehr</small></span>
-      </a>
-      <a class="karte modul" href="vorrat/">
-        <span class="symbol">🧻</span>
-        <span><strong>Vorrat & Haushalt</strong><small>Fast leer? Antippen, schon auf der Liste</small></span>
-      </a>
-      <a class="karte modul" href="kalender/">
-        <span class="symbol">📅</span>
-        <span><strong>Woche</strong><small>Termine, Aufgaben und Essen auf einen Blick</small></span>
-      </a>
-      <a class="karte modul" href="bringen/">
-        <span class="symbol">🚸</span>
-        <span><strong>Bring-Plan</strong><small>Wer bringt Tilda in die Kita und Benno zum Bus?</small></span>
-      </a>
-      <a class="karte modul" href="kinder/">
-        <span class="symbol">🎒</span>
-        <span><strong>Schule & Kita</strong><small>Nachrichten ablegen, Termine und Mitgeben draus machen</small></span>
-      </a>
-      <a class="karte modul" href="aufgaben/">
-        <span class="symbol">✅</span>
-        <span><strong>Aufgaben & Routinen</strong><small id="aufgaben-info">Müll, Arzttermine, Geburtstage, Elternabende</small></span>
-      </a>
-      <a class="karte modul" href="geburtstage/">
-        <span class="symbol">🎂</span>
-        <span><strong>Geburtstage & Geschenke</strong><small id="geburtstage-info">Ideen sammeln, rechtzeitig erinnert werden</small></span>
-      </a>
-      <a class="karte modul" href="essen/">
-        <span class="symbol">🍽️</span>
-        <span><strong>Essensplan</strong><small>Wochenplan und Rezepte</small></span>
-      </a>
+    <!-- Module als Kacheln: jeweils ein Ordner mit eigener index.html. Neue Module hier ergänzen. -->
+    <nav class="kacheln" aria-label="Bereiche">
+      <a class="kachel f-einkauf" href="essen/#einkauf" title="LIDL, DM, Heimweg und mehr"><span class="ik">🛒</span><strong>Einkauf</strong></a>
+      <a class="kachel f-essen" href="essen/" title="Wochenplan und Rezepte"><span class="ik">🍽️</span><strong>Essensplan</strong></a>
+      <a class="kachel f-aufgaben" href="aufgaben/" id="aufgaben-kachel" title="Müll, Arzttermine, Elternabende"><span class="ik">✅</span><span class="zahl" id="aufgaben-zahl" hidden></span><strong>Aufgaben</strong></a>
+      <a class="kachel f-woche" href="kalender/" title="Termine, Aufgaben und Essen auf einen Blick"><span class="ik">📅</span><strong>Woche</strong></a>
+      <a class="kachel f-bringen" href="bringen/" title="Wer bringt Tilda in die Kita und Benno zum Bus?"><span class="ik">🚸</span><strong>Bring-Plan</strong></a>
+      <a class="kachel f-kinder" href="kinder/" title="Nachrichten ablegen, Termine und Mitgeben draus machen"><span class="ik">🎒</span><strong>Schule &amp; Kita</strong></a>
+      <a class="kachel f-vorrat" href="vorrat/" title="Fast leer? Antippen, schon auf der Liste"><span class="ik">🧻</span><strong>Vorrat</strong></a>
+      <a class="kachel f-geburtstage" href="geburtstage/" id="geburtstage-kachel" title="Ideen sammeln, rechtzeitig erinnert werden"><span class="ik">🎂</span><span class="zahl" id="geburtstage-zahl" hidden></span><strong>Geburtstage</strong></a>
+      <a class="kachel f-einstellungen" href="gemeinsam/einstellungen.html" title="Handys verbinden, Benachrichtigungen"><span class="ik">⚙️</span><span class="zahl warn" id="sync-zahl" hidden>!</span><strong>Einstellungen</strong></a>
     </nav>
-    <a class="karte modul" href="gemeinsam/abgleich.html">
-      <span class="symbol">🔄</span>
-      <span><strong>Handys verbinden</strong><small id="sync-info">Alle sehen dieselben Listen</small></span>
-    </a>
-    <a class="karte modul" href="gemeinsam/benachrichtigungen.html">
-      <span class="symbol">🔔</span>
-      <span><strong>Benachrichtigungen</strong><small>Erinnerungen morgens und abends aufs Handy</small></span>
-    </a>
   </main>
   <script src="gemeinsam/familie.js"></script>
   <script src="gemeinsam/sync-firebase.js"></script>
@@ -79,22 +68,33 @@
   <script src="bringen/bringen-daten.js"></script>
   <script src="heute/heute.js"></script>
   <script>
-    var offen = Aufgaben.alle().filter(function (a) {
+    var aufgaben = Aufgaben.alle();
+    var offen = aufgaben.filter(function (a) {
       var s = Aufgaben.status(a); return s === "ueberfaellig" || s === "heute";
     }).length;
+    var ueber = aufgaben.some(function (a) { return Aufgaben.status(a) === "ueberfaellig"; });
+    function zahl(id, text, titel) {
+      var el = document.getElementById(id);
+      el.hidden = !text;
+      el.textContent = text || "";
+      if (titel) el.parentNode.setAttribute("aria-label", titel);
+    }
+    if (offen) {
+      zahl("aufgaben-zahl", String(offen), "Aufgaben: " + offen + " heute fällig oder überfällig");
+      if (ueber) document.getElementById("aufgaben-zahl").classList.add("warn");
+    }
+    var naechster = Anlaesse.demnaechst()[0];
+    if (naechster && naechster.tage <= 7) {
+      zahl("geburtstage-zahl", naechster.tage === 0 ? "heute" : naechster.tage + " T",
+        "Geburtstage: " + Anlaesse.titel(naechster.anlass) + " " +
+        (naechster.tage === 0 ? "ist heute" : naechster.tage === 1 ? "ist morgen" : "in " + naechster.tage + " Tagen"));
+    }
     function syncInfo() {
-      var s = FamilieSync.status();
-      document.getElementById("sync-info").textContent = s === "aus" ? "Alle sehen dieselben Listen"
-        : s === "fehler" ? "Gerade keine Verbindung, wird nachgeholt" : "Verbunden";
+      var fehler = FamilieSync.status() === "fehler";
+      zahl("sync-zahl", fehler ? "!" : "", fehler ? "Einstellungen: gerade keine Verbindung, wird nachgeholt" : "Einstellungen");
     }
     window.addEventListener("familie:sync-status", syncInfo);
     syncInfo();
-    var naechster = Anlaesse.demnaechst()[0];
-    if (naechster && naechster.tage <= 30) {
-      document.getElementById("geburtstage-info").textContent = Anlaesse.titel(naechster.anlass) + " " +
-        (naechster.tage === 0 ? "ist heute" : naechster.tage === 1 ? "ist morgen" : "in " + naechster.tage + " Tagen");
-    }
-    if (offen) document.getElementById("aufgaben-info").textContent = offen + " heute fällig oder überfällig";
   </script>
 </body>
 </html>
