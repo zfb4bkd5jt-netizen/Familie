@@ -1,0 +1,48 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#2f6f62">
+  <title>Einstellungen</title>
+  <link rel="icon" href="logo.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+  <link rel="manifest" href="../manifest.webmanifest">
+  <meta name="apple-mobile-web-app-title" content="Familie">
+  <link rel="stylesheet" href="style.css">
+  <style>
+    .modul { display: flex; align-items: center; gap: 0.9rem; color: inherit; text-decoration: none; }
+    .modul .symbol { font-size: 1.8rem; }
+    .modul strong { display: block; }
+    .modul small { color: var(--text-leise); }
+  </style>
+</head>
+<body>
+  <header class="kopf">
+    <a href="../index.html" aria-label="Zur Startseite">‹</a>
+    <h1>Einstellungen</h1>
+  </header>
+  <main class="inhalt">
+    <a class="karte modul" href="abgleich.html">
+      <span class="symbol">🔄</span>
+      <span><strong>Handys verbinden</strong><small id="sync-info">Alle sehen dieselben Listen</small></span>
+    </a>
+    <a class="karte modul" href="benachrichtigungen.html">
+      <span class="symbol">🔔</span>
+      <span><strong>Benachrichtigungen</strong><small>Erinnerungen morgens und abends aufs Handy</small></span>
+    </a>
+  </main>
+  <script src="familie.js"></script>
+  <script src="sync-firebase.js"></script>
+  <script src="sync.js"></script>
+  <script>
+    function syncInfo() {
+      var s = FamilieSync.status();
+      document.getElementById("sync-info").textContent = s === "aus" ? "Alle sehen dieselben Listen"
+        : s === "fehler" ? "Gerade keine Verbindung, wird nachgeholt" : "Verbunden";
+    }
+    window.addEventListener("familie:sync-status", syncInfo);
+    syncInfo();
+  </script>
+</body>
+</html>
