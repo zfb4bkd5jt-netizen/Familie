@@ -117,9 +117,11 @@ async function geraeteEntfernen(code, ids) {
 /* ---------- Ablauf ---------- */
 
 async function main() {
-  const code = process.env.FAMILIE_CODE || "";
+  // Leerzeichen/Zeilenumbrüche beim Einfügen und ein ganzer Einladungslink sind ok: nur den Code herausziehen.
+  const treffer = (process.env.FAMILIE_CODE || "").toLowerCase().match(/[0-9a-f]{32}/);
+  const code = treffer ? treffer[0] : "";
   const trocken = !!process.env.TROCKEN;
-  if (!/^[0-9a-f]{32}$/.test(code)) throw new Error("FAMILIE_CODE fehlt oder ist ungültig (32 Zeichen 0-9a-f).");
+  if (!code) throw new Error("FAMILIE_CODE fehlt oder ist ungültig (32 Zeichen 0-9a-f, steht im Einladungslink hinter #familie=).");
 
   const jetzt = new Date();
   const heuteIso = jetzt.getFullYear() + "-" + String(jetzt.getMonth() + 1).padStart(2, "0") + "-" + String(jetzt.getDate()).padStart(2, "0");
@@ -140,7 +142,7 @@ async function main() {
 
   const webpush = require("web-push");
   const oeffentlich = umgebung({}).PushNachrichten.VAPID_PUBLIC;
-  const privat = process.env.VAPID_PRIVATE_KEY;
+  const privat = (process.env.VAPID_PRIVATE_KEY || "").trim();
   if (!privat) throw new Error("VAPID_PRIVATE_KEY fehlt.");
   webpush.setVapidDetails(SUBJECT, oeffentlich, privat);
 
