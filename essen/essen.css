@@ -70,3 +70,15 @@ dialog label.zeile input { width: auto; }
 #liste-dialog h2 { text-transform: none; letter-spacing: 0; color: var(--text); font-size: 1.15rem; margin: 0 0 12px; }
 .siri-link { text-align: center; margin: 4px 0 16px; font-size: .9rem; }
 .siri-link a { color: var(--akzent); }
+
+/* Einkaufsliste kompakt: mehr Zeilen auf einen Blick beim Einkaufen im Laden */
+#einkaufsliste .gruppe { padding: 6px 12px; margin-bottom: 6px; }
+#einkaufsliste .gruppe h3 { margin: 2px 0 0; font-size: .72rem; }
+#einkaufsliste .posten { gap: 8px; padding: 4px 0; margin: 0; min-height: 38px; color: var(--text); font-size: 1rem; }
+#einkaufsliste .posten input { width: 20px; height: 20px; min-height: 0; margin: 0; padding: 0; }
+#einkaufsliste .postentext { flex-direction: row; align-items: baseline; gap: 6px; min-width: 0; }
+#einkaufsliste .postentext > span { flex: none; max-width: 100%; }
+#einkaufsliste .postentext small { flex: 1; min-width: 0; font-size: .72rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+#einkaufsliste .verschieben { font-size: 1rem; padding: 2px 4px; }
+#einkaufsliste .entfernen { font-size: 1.15rem; padding: 0 4px; }
+#einkaufsliste .zaehler { margin-bottom: 6px; }
