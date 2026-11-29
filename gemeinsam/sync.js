@@ -235,6 +235,68 @@
     return basisUrl + "#familie=" + k.familienCode;
   }
 
+  /* ---------- Verbundene Handys ----------
+     Jedes Handy trägt sich beim Öffnen der App (höchstens alle 15 Minuten) in den
+     synchronisierten Key "familie.geraete.v1" ein: [{id, name, personId, zuletzt, offline}].
+     So sieht man in den Einstellungen, welche Handys verbunden sind und wann sie zuletzt da waren.
+     Die Geräte-ID teilt sich mit den Push-Benachrichtigungen (gleicher Key). */
+  var GERAETE_KEY = "familie.geraete.v1";
+  var GERAET_ID_KEY = "familie.push.geraet.id";
+  var MELDEN_ALLE_MS = 15 * 60 * 1000;
+
+  function geraetTyp(ua, plattform, touch) {
+    if (/iPhone/.test(ua)) return "iPhone";
+    if (/iPad/.test(ua) || (plattform === "MacIntel" && touch > 1)) return "iPad";
+    if (/Android/.test(ua)) return /SM-|Samsung/i.test(ua) ? "Samsung" : "Android";
+    return "Browser";
+  }
+
+  /* Neue Geräteliste mit dem aktuellen Stand dieses Handys, oder null, wenn nichts zu tun ist. */
+  function geraetEintragen(liste, eintrag, jetztIso) {
+    liste = Array.isArray(liste) ? liste : [];
+    var alt = liste.find(function (g) { return g.id === eintrag.id; });
+    if (alt && alt.zuletzt && Date.parse(jetztIso) - Date.parse(alt.zuletzt) < MELDEN_ALLE_MS &&
+        alt.offline === eintrag.offline) return null;
+    var neu = Object.assign({}, alt || {}, { id: eintrag.id, typ: eintrag.typ, zuletzt: jetztIso, offline: eintrag.offline });
+    if (!neu.name) neu.name = eintrag.typ;
+    return liste.filter(function (g) { return g.id !== eintrag.id; }).concat([neu]);
+  }
+
+  /* "gerade eben", "vor 20 Minuten", "vor 3 Stunden", "gestern", "vor 4 Tagen". */
+  function zuletztText(iso, jetztMs) {
+    var min = Math.round((jetztMs - Date.parse(iso)) / 60000);
+    if (!(min >= 0) || min < 2) return "gerade eben";
+    if (min < 60) return "vor " + min + " Minuten";
+    var std = Math.round(min / 60);
+    if (std < 24) return std === 1 ? "vor 1 Stunde" : "vor " + std + " Stunden";
+    var tage = Math.round(std / 24);
+    return tage === 1 ? "gestern" : "vor " + tage + " Tagen";
+  }
+
+  function geraetId() {
+    var id = localStorage.getItem(GERAET_ID_KEY);
+    if (!id) { id = "g" + Date.now().toString(36) + Math.random().toString(36).slice(2, 7); localStorage.setItem(GERAET_ID_KEY, id); }
+    return id;
+  }
+
+  function geraetMelden() {
+    if (!window.Familie) return;
+    var nav = window.navigator;
+    var eintrag = {
+      id: geraetId(),
+      typ: geraetTyp(nav.userAgent, nav.platform, nav.maxTouchPoints),
+      offline: !!(nav.serviceWorker && nav.serviceWorker.controller)
+    };
+    var neu = geraetEintragen(Familie.laden(GERAETE_KEY, []), eintrag, new Date().toISOString());
+    if (!neu) return;
+    /* Noch keine Person gewählt? Dann die aus den Benachrichtigungen übernehmen. */
+    var mein = neu.find(function (g) { return g.id === eintrag.id; });
+    var push = (Familie.laden("familie.push.v1", []) || []).find(function (g) { return g.id === eintrag.id; });
+    var p = !mein.personId && push && push.personId && Familie.person(push.personId);
+    if (p) { mein.personId = p.id; mein.name = p.name + " (" + mein.typ + ")"; }
+    Familie.speichern(GERAETE_KEY, neu);
+  }
+
   var statusText = "aus";
   function statusMelden(s) {
     statusText = s;
@@ -257,6 +319,7 @@
     });
     FamilieSync.aktiv = instanz;
     statusMelden("aktuell");
+    try { geraetMelden(); } catch (e) { /* nur Anzeige, darf nie stören */ }
     instanz.allesHochladen();
     window.addEventListener("online", function () { instanz.allesHochladen(); });
     setInterval(function () { instanz.allesHochladen(); }, 60000);
@@ -273,6 +336,12 @@
     einladungsLink: einladungsLink,
     status: function () { return statusText; },
     starten: starten,
+    GERAETE_KEY: GERAETE_KEY,
+    geraetId: geraetId,
+    geraetTyp: geraetTyp,
+    geraetEintragen: geraetEintragen,
+    geraetMelden: geraetMelden,
+    zuletztText: zuletztText,
     aktiv: null
   };
 

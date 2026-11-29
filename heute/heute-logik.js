@@ -5,13 +5,26 @@
 (function (global) {
   "use strict";
 
-  /* Schulferien NRW: an diesen Tagen keine Schul-Hinweise (inklusive). */
+  /* Schulfreie Tage NRW (inklusive): Ferien laut Ferienordnung des Schulministeriums NRW
+     und gesetzliche Feiertage an Schultagen. An diesen Tagen keine Schul-Hinweise und kein Bus.
+     Bewegliche Ferientage der Schule (Rosenmontag usw.) hier ergänzen, sobald sie bekannt sind.
+     Nächstes Schuljahr (ab 01.09.2027) rechtzeitig nachtragen. */
   var FERIEN = [
-    ["2026-12-23", "2027-01-06"]   // Weihnachtsferien
+    ["2026-12-23", "2027-01-06"],  // Weihnachtsferien
+    ["2027-03-22", "2027-04-03"],  // Osterferien (inkl. Karfreitag, Ostermontag)
+    ["2027-05-06", "2027-05-06"],  // Christi Himmelfahrt
+    ["2027-05-17", "2027-05-18"],  // Pfingstmontag + Pfingstferien
+    ["2027-05-27", "2027-05-27"],  // Fronleichnam
+    ["2027-07-19", "2027-08-31"]   // Sommerferien
   ];
 
+  /* Bis zu diesem Tag sind schulfreie Tage oben eingetragen (für einen Hinweis in den Einstellungen). */
+  var FERIEN_BEKANNT_BIS = "2027-08-31";
+
   /* Wiederkehrende Hinweise für die Familie.
-     wochentage: 0 = So, 1 = Mo … 6 = Sa. bis: Stundenplan gilt bis dahin (1. Halbjahr).
+     wochentage: 0 = So, 1 = Mo … 6 = Sa. bis: Stundenplan gilt bis dahin.
+     Sport Mo + Do laut Stundenplan 1. Halbjahr; fürs 2. Halbjahr (ab 08.02.2027) bis Schuljahresende
+     angenommen. Ändert sich der Stundenplan, hier wochentage anpassen.
      googleTitel: steht so ein Termin schon im Google Kalender, wird der Hinweis nicht doppelt gezeigt. */
   var HINWEISE = [
     {
@@ -19,9 +32,17 @@
       symbol: "🎽",
       text: "Benno hat Sport: Sportzeug mitgeben",
       wochentage: [1, 4],
-      bis: "2027-02-05",
+      bis: "2027-07-16",
       schule: true,
       googleTitel: /sportzeug/i
+    },
+    {
+      /* Erinnert montags daran, Ferien und Stundenplan fürs neue Schuljahr eintragen zu lassen. */
+      id: "ferien-nachtragen",
+      symbol: "🗓️",
+      text: "Ferien und Stundenplan fürs neue Schuljahr in der App nachtragen lassen",
+      wochentage: [1],
+      ab: "2027-07-01"
     }
   ];
 
@@ -40,6 +61,7 @@
     return (liste || HINWEISE).filter(function (h) {
       if (h.wochentage.indexOf(wochentag(iso)) < 0) return false;
       if (h.bis && iso > h.bis) return false;
+      if (h.ab && iso < h.ab) return false;
       if (h.schule && inFerien(iso)) return false;
       if (h.googleTitel && g.some(function (t) { return h.googleTitel.test(t.titel); })) return false;
       return true;
@@ -72,5 +94,5 @@
     });
   }
 
-  global.HeuteLogik = { FERIEN: FERIEN, HINWEISE: HINWEISE, hinweise: hinweise, inFerien: inFerien, essen: essen, termine: termine, wochentag: wochentag };
+  global.HeuteLogik = { FERIEN: FERIEN, FERIEN_BEKANNT_BIS: FERIEN_BEKANNT_BIS, HINWEISE: HINWEISE, hinweise: hinweise, inFerien: inFerien, essen: essen, termine: termine, wochentag: wochentag };
 })(typeof window !== "undefined" ? window : globalThis);

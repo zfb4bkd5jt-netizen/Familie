@@ -214,7 +214,32 @@
     return { liste, posten };
   }
 
-  const api = { KATEGORIEN, istGrundvorrat, kategorieRaten, zutatLesen, zutatSchreiben, isoDatum, wochenStart, wochenTage, isoWoche, einkaufslisteBilden, einkaufMitUebertrag, namensSchluessel, eingangLesen, listeAlsText, vorschlagen, normalisiere };
+  // Text wie „Milch und Butter“ oder „dm: Zahnpasta“ auf die Einkaufsliste der laufenden Woche setzen
+  // (für Siri und das Schnell-Plus der Startseite). Ändert daten, gibt die Namen der neuen Posten zurück.
+  // o: { idBasis, jetzt, wochenbeginn, listenIds, standard, liste } – liste legt die Liste fest (sonst Präfix,
+  // gelernte Zuordnung oder standard). Feste ids (idBasis) verhindern doppelte Einträge.
+  function textAufListe(daten, text, o) {
+    const k0 = isoDatum(wochenStart(o.jetzt || new Date(), o.wochenbeginn));
+    daten.einkauf = daten.einkauf || {};
+    daten.zuordnung = daten.zuordnung || {};
+    const e = daten.einkauf[k0] || (daten.einkauf[k0] = { abgehakt: {}, extra: [] });
+    e.extra = e.extra || []; e.abgehakt = e.abgehakt || {};
+    const { liste, posten } = eingangLesen(text, o.listenIds || []);
+    const namen = [];
+    posten.forEach((z, i) => {
+      const id = o.idBasis + '-' + i;
+      if (e.extra.some(x => x.id === id)) return;
+      // Der Standard (LIDL) gilt nur, wenn nichts anderes bekannt ist: gelernte Zuordnungen (Zahnpasta → DM) gehen vor.
+      const fest = o.liste || liste;
+      const ziel = (fest && fest !== o.standard ? fest : null) || daten.zuordnung[namensSchluessel(z.name)] || o.standard;
+      e.extra.push({ id, ...z, schluessel: 'extra|' + id, liste: ziel });
+      namen.push(z.name);
+    });
+    return namen;
+  }
+
+  const EINKAUFSLISTEN = [['lidl', 'LIDL'], ['dm', 'DM'], ['heimweg', 'Heimweg'], ['ikea', 'IKEA'], ['baumarkt', 'Baumarkt'], ['apotheke', 'Apotheke']];
+  const api = { textAufListe, EINKAUFSLISTEN, KATEGORIEN, istGrundvorrat, kategorieRaten, zutatLesen, zutatSchreiben, isoDatum, wochenStart, wochenTage, isoWoche, einkaufslisteBilden, einkaufMitUebertrag, namensSchluessel, eingangLesen, listeAlsText, vorschlagen, normalisiere };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   global.EssenLogik = api;
 })(typeof window !== 'undefined' ? window : globalThis);

@@ -11,11 +11,31 @@ test("Sport-Hinweis nur Mo und Do", () => {
   assert.strictEqual(L.hinweise("2026-12-01").length, 0);   // Di
   assert.strictEqual(L.hinweise("2026-11-27").length, 0);   // Fr
 });
-test("kein Sport in den Weihnachtsferien und nach dem Halbjahr", () => {
-  assert.strictEqual(L.hinweise("2026-12-28").length, 0);   // Mo, Ferien
-  assert.strictEqual(L.hinweise("2027-01-04").length, 0);   // Mo, Ferien
-  assert.strictEqual(L.hinweise("2027-01-07").length, 1);   // Do, wieder Schule
-  assert.strictEqual(L.hinweise("2027-02-08").length, 0);   // Mo, neuer Stundenplan
+const sport = iso => L.hinweise(iso).filter(h => h.id === "benno-sport").length;
+test("kein Sport in den Ferien und an Feiertagen, sonst bis Schuljahresende", () => {
+  assert.strictEqual(sport("2026-12-28"), 0);   // Mo, Weihnachtsferien
+  assert.strictEqual(sport("2027-01-04"), 0);   // Mo, Weihnachtsferien
+  assert.strictEqual(sport("2027-01-07"), 1);   // Do, wieder Schule
+  assert.strictEqual(sport("2027-02-08"), 1);   // Mo, 2. Halbjahr
+  assert.strictEqual(sport("2027-03-22"), 0);   // Mo, Osterferien
+  assert.strictEqual(sport("2027-04-05"), 1);   // Mo nach Ostern
+  assert.strictEqual(sport("2027-05-06"), 0);   // Do, Christi Himmelfahrt
+  assert.strictEqual(sport("2027-05-17"), 0);   // Mo, Pfingstmontag
+  assert.strictEqual(sport("2027-05-27"), 0);   // Do, Fronleichnam
+  assert.strictEqual(sport("2027-07-15"), 1);   // Do, letzte Schulwoche
+  assert.strictEqual(sport("2027-07-19"), 0);   // Mo, Sommerferien
+  assert.strictEqual(sport("2027-09-02"), 0);   // neues Schuljahr: Stundenplan noch offen
+});
+test("Erinnerung, Ferien fürs neue Schuljahr nachzutragen", () => {
+  assert.ok(!L.hinweise("2027-06-28").some(h => h.id === "ferien-nachtragen"));
+  assert.ok(L.hinweise("2027-07-05").some(h => h.id === "ferien-nachtragen"));
+});
+test("Ferienzeiträume sind sortiert und gültig", () => {
+  L.FERIEN.forEach((f, i) => {
+    assert.ok(f[0] <= f[1], f.join(" bis "));
+    if (i) assert.ok(L.FERIEN[i - 1][1] < f[0]);
+  });
+  assert.ok(L.FERIEN[L.FERIEN.length - 1][1] <= L.FERIEN_BEKANNT_BIS);
 });
 test("nicht doppelt, wenn der Google Kalender schon erinnert", () => {
   assert.strictEqual(L.hinweise("2026-11-30", [{ titel: "🎽 Sportzeug für Benno mitgeben" }]).length, 0);

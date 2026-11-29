@@ -169,4 +169,4 @@ if (require.main === module) {
   main().catch((e) => { console.error(e.message); process.exit(1); });
 }
 
-module.exports = { main, planen, modusFuer, umgebung };
+module.exports = { main, planen, modusFuer, umgebung, allesLesen };

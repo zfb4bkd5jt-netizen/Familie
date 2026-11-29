@@ -15,6 +15,20 @@
     .modul .symbol { font-size: 1.8rem; }
     .modul strong { display: block; }
     .modul small { color: var(--text-leise); }
+    .geraete { list-style: none; margin: 0; padding: 0; }
+    .geraet { display: flex; gap: 0.7rem; align-items: flex-start; padding: 0.55rem 0; border-top: 1px solid var(--rand); }
+    .geraet:first-child { border-top: 0; }
+    .geraet .punkt { width: 0.7rem; height: 0.7rem; border-radius: 50%; margin-top: 0.45rem; flex: none; background: var(--ok); }
+    .geraet .punkt.alt { background: #d9a400; }
+    .geraet .punkt.weg { background: var(--gefahr); }
+    .geraet .was { flex: 1; min-width: 0; }
+    .geraet small { display: block; color: var(--text-leise); }
+    .geraet .x { background: none; border: 0; color: var(--text-leise); font-size: 1.1rem; padding: 0.2rem 0.4rem; }
+    .geraete-leer { color: var(--text-leise); margin: 0; }
+    .sicherungen { list-style: none; margin: 0 0 0.4rem; padding: 0; }
+    .sicherungen li { display: flex; align-items: center; justify-content: space-between; gap: 0.5rem; padding: 0.35rem 0; border-top: 1px solid var(--rand); }
+    .sicherungen li:first-child { border-top: 0; }
+    .leise { color: var(--text-leise); font-size: 0.9rem; margin: 0.3rem 0 0; }
   </style>
 </head>
 <body>
@@ -31,10 +45,32 @@
       <span class="symbol">🔔</span>
       <span><strong>Benachrichtigungen</strong><small>Erinnerungen morgens und abends aufs Handy</small></span>
     </a>
+
+    <section id="geraete-bereich" hidden>
+      <h2>Verbundene Handys</h2>
+      <div class="karte">
+        <ul class="geraete" id="geraete"></ul>
+        <label for="wer">Wer nutzt dieses Handy?</label>
+        <select id="wer"></select>
+      </div>
+    </section>
+
+    <section id="sicherung-bereich" hidden>
+      <h2>Sicherungen</h2>
+      <div class="karte">
+        <p class="leise" style="margin-top:0">Jeden Sonntag wird automatisch alles gesichert, die letzten 12 Wochen bleiben.
+          Wiederherstellen setzt Listen, Aufgaben, Pläne usw. auf allen Handys auf den Stand der Sicherung zurück.</p>
+        <ul class="sicherungen" id="sicherungen"></ul>
+        <p class="leise" id="sicherung-info"></p>
+        <button class="knopf zweit klein" type="button" id="sicherung-laden">Sicherungen anzeigen</button>
+        <button class="knopf zweit klein" type="button" id="export">Jetzt auf dieses Handy herunterladen</button>
+      </div>
+    </section>
   </main>
   <script src="familie.js"></script>
   <script src="sync-firebase.js"></script>
   <script src="sync.js"></script>
+  <script src="sicherung.js"></script>
   <script>
     function syncInfo() {
       var s = FamilieSync.status();
@@ -43,6 +79,118 @@
     }
     window.addEventListener("familie:sync-status", syncInfo);
     syncInfo();
+
+    /* ---------- Verbundene Handys ---------- */
+    var TAG_MS = 24 * 60 * 60 * 1000;
+    function text(tag, inhalt, klasse) {
+      var e = document.createElement(tag);
+      if (inhalt) e.textContent = inhalt;
+      if (klasse) e.className = klasse;
+      return e;
+    }
+    function geraeteZeichnen() {
+      var bereich = document.getElementById("geraete-bereich");
+      if (FamilieSync.status() === "aus") { bereich.hidden = true; return; }
+      bereich.hidden = false;
+      var meinId = FamilieSync.geraetId();
+      var liste = Familie.laden(FamilieSync.GERAETE_KEY, []);
+      var push = Familie.laden("familie.push.v1", []);
+      var jetzt = Date.now();
+      var ul = document.getElementById("geraete");
+      ul.textContent = "";
+      if (!liste.length) ul.appendChild(text("li", "Noch kein Handy gemeldet.", "geraete-leer"));
+      liste.slice().sort(function (a, b) { return (b.zuletzt || "").localeCompare(a.zuletzt || ""); }).forEach(function (g) {
+        var alter = jetzt - Date.parse(g.zuletzt);
+        var p = push.find(function (x) { return x.id === g.id; });
+        var pushText = !p || !p.abo ? "Push aus"
+          : "Push an" + (p.morgens && p.abends ? " (morgens + abends)" : p.morgens ? " (morgens)" : p.abends ? " (abends)" : ", aber keine Uhrzeit gewählt");
+        var li = text("li", null, "geraet");
+        li.appendChild(text("span", null, "punkt" + (alter > 7 * TAG_MS ? " weg" : alter > 2 * TAG_MS ? " alt" : "")));
+        var was = text("span", null, "was");
+        was.appendChild(text("strong", g.name + (g.id === meinId ? " · dieses Handy" : "")));
+        was.appendChild(text("small", "Zuletzt geöffnet " + FamilieSync.zuletztText(g.zuletzt, jetzt)));
+        was.appendChild(text("small", pushText + " · " + (g.offline ? "auch ohne Netz nutzbar" : "ohne Netz noch nicht gespeichert")));
+        li.appendChild(was);
+        if (g.id !== meinId) {
+          var x = text("button", "✕", "x");
+          x.setAttribute("aria-label", g.name + " aus der Liste entfernen");
+          x.title = "Altes Handy aus der Liste entfernen";
+          x.addEventListener("click", function () {
+            Familie.speichern(FamilieSync.GERAETE_KEY, Familie.laden(FamilieSync.GERAETE_KEY, []).filter(function (y) { return y.id !== g.id; }));
+            geraeteZeichnen();
+          });
+          li.appendChild(x);
+        }
+        ul.appendChild(li);
+      });
+
+      var mein = liste.find(function (g) { return g.id === meinId; });
+      var sel = document.getElementById("wer");
+      sel.textContent = "";
+      var leer = text("option", "Bitte wählen");
+      leer.value = "";
+      sel.appendChild(leer);
+      Familie.personen().forEach(function (pe) {
+        var o = text("option", pe.name);
+        o.value = pe.id;
+        if (mein && mein.personId === pe.id) o.selected = true;
+        sel.appendChild(o);
+      });
+    }
+    document.getElementById("wer").addEventListener("change", function (e) {
+      var liste = Familie.laden(FamilieSync.GERAETE_KEY, []);
+      var mein = liste.find(function (g) { return g.id === FamilieSync.geraetId(); });
+      if (!mein) { FamilieSync.geraetMelden(); liste = Familie.laden(FamilieSync.GERAETE_KEY, []); mein = liste.find(function (g) { return g.id === FamilieSync.geraetId(); }); }
+      if (!mein) return;
+      var pe = Familie.person(e.target.value);
+      mein.personId = pe ? pe.id : null;
+      mein.name = pe ? pe.name + " (" + mein.typ + ")" : mein.typ;
+      Familie.speichern(FamilieSync.GERAETE_KEY, liste);
+      geraeteZeichnen();
+    });
+    window.addEventListener("familie:sync-status", geraeteZeichnen);
+    window.addEventListener("familie:aktualisiert", function (e) {
+      if (e.detail.key === FamilieSync.GERAETE_KEY || e.detail.key === "familie.push.v1") geraeteZeichnen();
+    });
+    geraeteZeichnen();
+
+    /* ---------- Sicherungen ---------- */
+    function sicherungInfo(t) { document.getElementById("sicherung-info").textContent = t || ""; }
+    function datumText(iso) { var t = iso.split("-"); return t[2] + "." + t[1] + "." + t[0]; }
+    function sicherungenZeigen() {
+      var code = (FamilieSync.konfig() || {}).familienCode;
+      var ul = document.getElementById("sicherungen");
+      sicherungInfo("Wird geladen …");
+      FamilieSicherung.liste().then(function (liste) {
+        ul.textContent = "";
+        sicherungInfo(liste.length ? "" : "Noch keine Sicherung vorhanden. Die erste entsteht am nächsten Sonntag.");
+        liste.slice(0, 12).forEach(function (e) {
+          var li = text("li");
+          li.appendChild(text("span", "Stand " + datumText(e.datum)));
+          var b = text("button", "Wiederherstellen", "knopf zweit klein");
+          b.type = "button";
+          b.addEventListener("click", function () {
+            if (!confirm("Alles auf den Stand vom " + datumText(e.datum) + " zurücksetzen? Das gilt für alle Handys. " +
+              "Was seitdem dazugekommen ist, geht in den gesicherten Bereichen verloren.")) return;
+            sicherungInfo("Wird wiederhergestellt …");
+            FamilieSicherung.laden(e, code).then(function (obj) {
+              var n = FamilieSicherung.wiederherstellen(obj);
+              sicherungInfo("✓ " + n + (n === 1 ? " Bereich" : " Bereiche") + " auf den Stand vom " + datumText(e.datum) + " gesetzt.");
+            }).catch(function (f) { sicherungInfo("Hat nicht geklappt: " + f.message); });
+          });
+          li.appendChild(b);
+          ul.appendChild(li);
+        });
+        document.getElementById("sicherung-laden").hidden = true;
+      }).catch(function (f) { sicherungInfo("Gerade nicht erreichbar (" + f.message + "). Später noch einmal versuchen."); });
+    }
+    function sicherungBereich() {
+      document.getElementById("sicherung-bereich").hidden = FamilieSync.status() === "aus";
+    }
+    document.getElementById("sicherung-laden").addEventListener("click", sicherungenZeigen);
+    document.getElementById("export").addEventListener("click", function () { Familie.exportHerunterladen(); });
+    window.addEventListener("familie:sync-status", sicherungBereich);
+    sicherungBereich();
   </script>
 </body>
 </html>

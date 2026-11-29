@@ -104,6 +104,15 @@
     setTimeout(function () { URL.revokeObjectURL(a.href); }, 1000);
   }
 
+  /* Service Worker (sw.js im Hauptordner) auf jeder Seite registrieren: speichert die App
+     fürs Öffnen ohne Netz. Nicht bei file:// (Doppelklick), dort gibt es keinen Service Worker. */
+  var SW_URL = (typeof document !== "undefined" && document.currentScript && document.currentScript.src || "").replace(/gemeinsam\/familie\.js.*$/, "sw.js");
+  if (typeof navigator !== "undefined" && "serviceWorker" in navigator && /^https?:/.test(location.protocol) && /sw\.js$/.test(SW_URL)) {
+    window.addEventListener("load", function () {
+      navigator.serviceWorker.register(SW_URL).catch(function () {});
+    });
+  }
+
   window.Familie = {
     laden: laden,
     speichern: speichern,
