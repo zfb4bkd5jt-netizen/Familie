@@ -127,3 +127,15 @@ test('Siri-Text zerlegen', () => {
   assert.deepEqual(L.eingangLesen('  ', ids).posten, []);
   assert.equal(L.eingangLesen('Notiz: Brot', ids).posten[0].name, 'Notiz: Brot');
 });
+
+test('textAufListe: Schnell-Plus und Siri setzen Posten auf die laufende Woche', () => {
+  const d = { einkauf: {}, zuordnung: { zahnpasta: 'dm' } };
+  const o = { idBasis: 'plus-1', jetzt: new Date(2026, 10, 29), wochenbeginn: 5, listenIds: ['lidl', 'dm', 'ikea'], standard: 'lidl' };
+  assert.deepStrictEqual(L.textAufListe(d, 'Milch und zwei Zahnpasta', o), ['Milch', 'Zahnpasta']);
+  const w = d.einkauf['2026-11-27'];                         // Freitag der Woche
+  assert.deepStrictEqual(w.extra.map(x => x.liste), ['lidl', 'dm']);
+  assert.strictEqual(w.extra[1].menge, 2);
+  assert.deepStrictEqual(L.textAufListe(d, 'Milch und zwei Zahnpasta', o), []);   // gleiche ids: nicht doppelt
+  L.textAufListe(d, 'Regal', { ...o, idBasis: 'plus-2', liste: 'ikea' });
+  assert.strictEqual(w.extra[2].liste, 'ikea');
+});

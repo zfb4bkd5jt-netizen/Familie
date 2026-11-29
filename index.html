@@ -33,6 +33,25 @@
     .f-einkauf { --f: #3f9a4a; } .f-essen { --f: #d9822b; } .f-aufgaben { --f: #2b7a9e; } .f-woche { --f: #5563c4; }
     .f-bringen { --f: #c9a227; } .f-kinder { --f: #7a5bb5; } .f-vorrat { --f: #9a7550; } .f-geburtstage { --f: #c2456b; }
     .f-einstellungen { --f: #7d848b; }
+    /* Schnell-Plus */
+    .inhalt { padding-bottom: 5.5rem; }
+    .schnell-knopf { position: fixed; right: max(1rem, env(safe-area-inset-right)); bottom: max(1rem, env(safe-area-inset-bottom));
+      width: 3.6rem; height: 3.6rem; border-radius: 50%; border: 0; background: var(--akzent); color: var(--akzent-text);
+      font-size: 2rem; line-height: 1; box-shadow: 0 4px 14px rgb(0 0 0 / .25); cursor: pointer; z-index: 5; }
+    .schnell-knopf:active { transform: scale(0.94); }
+    #schnell-dialog { border: 0; border-radius: var(--radius); padding: 1rem; width: min(480px, 94vw); background: var(--karte); color: var(--text);
+      margin: auto auto max(1rem, env(safe-area-inset-bottom)); }
+    #schnell-dialog::backdrop { background: rgb(0 0 0 / .35); }
+    #schnell-dialog h2 { margin: 0 0 0.6rem; color: var(--text); text-transform: none; letter-spacing: 0; font-size: 1.15rem; }
+    .s-reihe { display: flex; flex-wrap: wrap; gap: 0.35rem; margin: 0.2rem 0 0.4rem; }
+    .s-wahl { border: 1px solid var(--rand); background: transparent; color: var(--text); border-radius: 999px; padding: 0.4rem 0.8rem;
+      font: inherit; font-size: 0.9rem; min-height: 36px; cursor: pointer; }
+    .s-wahl.an { background: var(--akzent); border-color: var(--akzent); color: var(--akzent-text); font-weight: 600; }
+    #s-art .s-wahl { flex: 1; font-size: 1rem; }
+    .s-knoepfe { display: flex; justify-content: flex-end; gap: 0.5rem; margin-top: 0.8rem; }
+    .s-meldung { position: fixed; left: 50%; transform: translateX(-50%); bottom: calc(max(1rem, env(safe-area-inset-bottom)) + 4.4rem);
+      background: var(--text); color: var(--karte); padding: 0.6rem 1rem; border-radius: 999px; font-size: 0.9rem; max-width: 90vw; z-index: 6; }
+    .s-meldung[hidden] { display: none; }
     @media (prefers-color-scheme: dark) {
       .kachel { background: color-mix(in srgb, var(--f) 20%, var(--karte)); border-color: color-mix(in srgb, var(--f) 35%, var(--rand)); }
       .kachel .ik { background: color-mix(in srgb, var(--f) 35%, var(--karte)); }
@@ -57,6 +76,32 @@
       <a class="kachel f-einstellungen" href="gemeinsam/einstellungen.html" title="Handys verbinden, Benachrichtigungen"><span class="ik">⚙️</span><span class="zahl warn" id="sync-zahl" hidden>!</span><strong>Einstellungen</strong></a>
     </nav>
   </main>
+
+  <!-- Schnell-Plus: Einkauf oder Aufgabe direkt von der Startseite (gemeinsam/schnell.js) -->
+  <button class="schnell-knopf" id="schnell-knopf" type="button" aria-label="Schnell hinzufügen: Einkauf oder Aufgabe" title="Schnell hinzufügen">+</button>
+  <div class="s-meldung" id="s-meldung" role="status" hidden></div>
+  <dialog id="schnell-dialog" aria-labelledby="s-titel">
+    <form id="schnell-form">
+      <h2 id="s-titel">Schnell hinzufügen</h2>
+      <div class="s-reihe" id="s-art"></div>
+      <label for="s-text">Was?</label>
+      <input id="s-text" type="text" autocomplete="off" enterkeyhint="done">
+      <div id="s-einkauf">
+        <label>Auf welche Liste?</label>
+        <div class="s-reihe" id="s-listen"></div>
+      </div>
+      <div id="s-aufgabe" hidden>
+        <label>Für wen?</label>
+        <div class="s-reihe" id="s-personen"></div>
+        <label>Wann?</label>
+        <div class="s-reihe" id="s-wann"></div>
+      </div>
+      <div class="s-knoepfe">
+        <button class="knopf zweit" type="button" id="s-abbrechen">Abbrechen</button>
+        <button class="knopf" type="submit">Hinzufügen</button>
+      </div>
+    </form>
+  </dialog>
   <script src="gemeinsam/familie.js"></script>
   <script src="gemeinsam/sync-firebase.js"></script>
   <script src="gemeinsam/sync.js"></script>
@@ -67,22 +112,26 @@
   <script src="bringen/logik.js"></script>
   <script src="bringen/bringen-daten.js"></script>
   <script src="heute/heute.js"></script>
+  <script src="essen/logik.js"></script>
+  <script src="gemeinsam/schnell.js"></script>
   <script>
-    var aufgaben = Aufgaben.alle();
-    var offen = aufgaben.filter(function (a) {
-      var s = Aufgaben.status(a); return s === "ueberfaellig" || s === "heute";
-    }).length;
-    var ueber = aufgaben.some(function (a) { return Aufgaben.status(a) === "ueberfaellig"; });
     function zahl(id, text, titel) {
       var el = document.getElementById(id);
       el.hidden = !text;
       el.textContent = text || "";
       if (titel) el.parentNode.setAttribute("aria-label", titel);
     }
-    if (offen) {
-      zahl("aufgaben-zahl", String(offen), "Aufgaben: " + offen + " heute fällig oder überfällig");
-      if (ueber) document.getElementById("aufgaben-zahl").classList.add("warn");
+    function aufgabenZahl() {
+      var aufgaben = Aufgaben.alle();
+      var offen = aufgaben.filter(function (a) {
+        var s = Aufgaben.status(a); return s === "ueberfaellig" || s === "heute";
+      }).length;
+      var ueber = aufgaben.some(function (a) { return Aufgaben.status(a) === "ueberfaellig"; });
+      zahl("aufgaben-zahl", offen ? String(offen) : "", offen ? "Aufgaben: " + offen + " heute fällig oder überfällig" : "Aufgaben");
+      document.getElementById("aufgaben-zahl").classList.toggle("warn", ueber);
     }
+    aufgabenZahl();
+    window.addEventListener("familie:aktualisiert", aufgabenZahl);
     var naechster = Anlaesse.demnaechst()[0];
     if (naechster && naechster.tage <= 7) {
       zahl("geburtstage-zahl", naechster.tage === 0 ? "heute" : naechster.tage + " T",
