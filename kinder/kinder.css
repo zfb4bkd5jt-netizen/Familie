@@ -34,6 +34,31 @@
 .info .text.zu { display: -webkit-box; -webkit-line-clamp: 4; -webkit-box-orient: vertical; overflow: hidden; cursor: pointer; }
 .info .chips { display: flex; flex-wrap: wrap; gap: 0.3rem; }
 
+/* Stundenplan */
+.sp-kurz { display: flex; gap: 0.7rem; align-items: center; }
+.sp-kurz .wann { flex: none; min-width: 4.8rem; font-weight: 600; color: var(--akzent); }
+.sp-kurz .was { flex: 1; display: flex; flex-wrap: wrap; gap: 0.4rem; align-items: center; }
+.chip.sport { background: var(--akzent-weich); color: var(--akzent); font-weight: 600; }
+.sp-tabelle { padding: 0.5rem 0.4rem; overflow-x: auto; }
+.sp-tabelle table { width: 100%; border-collapse: separate; border-spacing: 3px; table-layout: fixed; font-size: 0.78rem; }
+.sp-tabelle th { font-weight: 600; color: var(--text-leise); padding: 0.2rem 0; text-align: center; }
+.sp-tabelle thead th.jetzt { color: var(--akzent); }
+.sp-tabelle th.zeit { width: 2.6rem; text-align: left; padding-left: 0.2rem; }
+.sp-tabelle th.zeit b { display: block; color: var(--text); }
+.sp-tabelle th.zeit small { font-weight: 400; font-size: 0.68rem; }
+.sp-tabelle td {
+  text-align: center; vertical-align: middle; padding: 0.35rem 0.1rem; border-radius: 10px;
+  background: var(--linie); line-height: 1.15; overflow-wrap: anywhere; hyphens: auto;
+}
+.sp-tabelle td small { display: block; font-size: 0.64rem; color: var(--text-leise); margin-top: 0.1rem; }
+.sp-tabelle td.frei { background: transparent; }
+.sp-tabelle td.jetzt { box-shadow: inset 0 0 0 1.5px var(--akzent); }
+.sp-tabelle td.sport { background: var(--akzent-weich); color: var(--akzent); font-weight: 600; }
+.sp-tabelle tr.pause td { background: transparent; color: var(--text-leise); font-size: 0.7rem; padding: 0.1rem; }
+.sp-tabelle tr.schluss td { background: transparent; font-weight: 600; }
+.sp-tabelle tr.schluss td.jetzt { color: var(--akzent); box-shadow: none; }
+.leise.klein { font-size: 0.8rem; }
+
 .leer { text-align: center; color: var(--text-leise); padding: 1.5rem 1rem; }
 
 dialog {

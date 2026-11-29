@@ -78,6 +78,8 @@
     inhalt.appendChild(eingabeKarte(kind));
     if (entwurf.vorschlaege) inhalt.appendChild(vorschlagsBereich(kind));
     inhalt.appendChild(demnaechst(kind, d));
+    var sp = stundenplan(kind);
+    if (sp) inhalt.appendChild(sp);
     var sj = schuljahr(kind);
     if (sj) inhalt.appendChild(sj);
     inhalt.appendChild(abgelegt(kind, d));
@@ -232,6 +234,61 @@
         el("span", { class: "was", text: titel })
       ]));
     });
+    return box;
+  }
+
+  /* Stundenplan aus kinder/stundenplan.js (nur bei Benno). Oben der nächste Schultag kurz,
+     darunter die ganze Woche, die Spalte dieses Tages hervorgehoben. */
+  function stundenplan(kind) {
+    var S = window.Stundenplan;
+    if (!S || !S.PLAN.kind.test(kind.name)) return null;
+    var L = window.HeuteLogik;
+    var heute = Familie.heute();
+    var naechster = S.naechsterSchultag(heute, L && L.inFerien);
+    var sp = naechster ? S.spalte(naechster) : -1;
+    var TAGE = ["Mo", "Di", "Mi", "Do", "Fr"];
+    var box = el("section", { class: "stundenplan" }, [el("h2", { text: "Stundenplan" })]);
+
+    if (naechster) {
+      var t = S.tag(naechster);
+      var wann = naechster === heute ? "Heute" : Aufgaben.tageBis(naechster) === 1 ? "Morgen" : kurzDatum(naechster);
+      box.appendChild(el("div", { class: "karte sp-kurz" }, [
+        el("span", { class: "wann", text: wann }),
+        el("span", { class: "was" }, [
+          t.stunden + " Stunden, Schluss " + t.schluss,
+          t.sport ? el("span", { class: "chip sport", text: "🎽 Sport" }) : null
+        ])
+      ]));
+    }
+
+    var kopf = el("tr", {}, [el("th", { class: "zeit", text: "" })].concat(TAGE.map(function (n, i) {
+      return el("th", { class: i === sp ? "jetzt" : null, text: n });
+    })));
+    var rumpf = el("tbody");
+    S.PLAN.stunden.forEach(function (st) {
+      if (st.pause) {
+        rumpf.appendChild(el("tr", { class: "pause" }, [el("td", { colspan: "6", text: st.pause })]));
+        return;
+      }
+      rumpf.appendChild(el("tr", {}, [el("th", { class: "zeit" }, [el("b", { text: st.nr + "." }), el("small", { text: st.von })])]
+        .concat(st.tage.map(function (z, i) {
+          if (!z) return el("td", { class: "frei", text: "" });
+          var cls = (i === sp ? "jetzt " : "") + (z.fach === "Sport" ? "sport" : "");
+          var name = z.fach;
+          /* Fachlehrerinnen klein darunter; Klassenlehrerin steht in der Fußzeile. */
+          var bei = z.bei && z.bei !== "X" ? S.lehrerin(z.bei).replace(/^Frau /, "").replace("Sylejmani-Tahiraj", "Sylejmani") : "";
+          return el("td", { class: cls.trim() || null, title: z.bei ? S.lehrerin(z.bei) : null }, [
+            el("span", { text: name }),
+            bei ? el("small", { text: bei }) : null
+          ]);
+        }))));
+    });
+    rumpf.appendChild(el("tr", { class: "schluss" }, [el("th", { class: "zeit", text: "Aus" })].concat(S.PLAN.schluss.map(function (u, i) {
+      return el("td", { class: i === sp ? "jetzt" : null, text: u });
+    }))));
+    box.appendChild(el("div", { class: "karte sp-tabelle" }, [el("table", {}, [el("thead", {}, [kopf]), rumpf])]));
+    box.appendChild(el("p", { class: "leise klein", text: S.PLAN.danach }));
+    box.appendChild(el("p", { class: "leise klein", text: S.PLAN.titel + ". Ohne Namen: Klassenlehrerin Frau Schumacher. " + S.PLAN.stand }));
     return box;
   }
 
