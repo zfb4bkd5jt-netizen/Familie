@@ -1,0 +1,27 @@
+# Prüft bei jedem Pull Request und jeder Änderung auf main, dass die App noch funktioniert:
+# alle Tests (*.test.js) und ob jedes Script fehlerfrei lesbar ist. Ohne Abhängigkeiten, ohne Secrets.
+name: Tests
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  tests:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Scripts lesbar (Syntax)
+        run: |
+          git ls-files '*.js' ':!:gemeinsam/vendor/*' | while read -r f; do node --check "$f" || exit 1; done
+      - name: Tests
+        run: node --test $(git ls-files '*.test.js')
