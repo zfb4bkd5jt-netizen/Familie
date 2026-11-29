@@ -1,36 +1,48 @@
 /* Gemeinsame Basis-Styles. Mobil zuerst. */
 :root {
-  --hg: #f6f4ef;
+  --hg: #f3f4f1;
   --karte: #ffffff;
-  --text: #22262a;
-  --text-leise: #6b7178;
-  --akzent: #2f6f62;
+  --text: #15181b;
+  --text-leise: #6e747a;
+  --akzent: #1f7a66;
   --akzent-text: #ffffff;
-  --rand: #e1ddd3;
-  --gefahr: #c0392b;
-  --ok: #2e8b57;
-  --radius: 12px;
+  --akzent-weich: #e3f1ec;
+  --rand: #e3e5e0;
+  --linie: #eef0ec;
+  --gefahr: #d6453a;
+  --ok: #1f9a6a;
+  --radius: 20px;
+  --radius-k: 14px;
+  --schatten: 0 1px 2px rgb(16 24 20 / .05), 0 6px 20px rgb(16 24 20 / .06);
+  --glas: rgb(243 244 241 / .82);
 }
 
 @media (prefers-color-scheme: dark) {
   :root {
-    --hg: #16191c;
-    --karte: #22262b;
-    --text: #eceae4;
-    --text-leise: #9aa0a6;
-    --akzent: #5fb3a1;
-    --akzent-text: #0d1f1b;
-    --rand: #343a40;
-    --gefahr: #ef6f61;
-    --ok: #5cc98a;
+    --hg: #0e1012;
+    --karte: #1a1d20;
+    --text: #f1f2f0;
+    --text-leise: #9298a0;
+    --akzent: #4cc3a4;
+    --akzent-text: #06201a;
+    --akzent-weich: #173a31;
+    --rand: #2e3338;
+    --linie: #24282c;
+    --gefahr: #ff6b5e;
+    --ok: #4cd39a;
+    --schatten: 0 0 0 1px rgb(255 255 255 / .05), 0 8px 24px rgb(0 0 0 / .35);
+    --glas: rgb(14 16 18 / .78);
   }
 }
 
 * { box-sizing: border-box; }
+a { color: var(--akzent); }
 
 body {
   margin: 0;
-  font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Inter", Roboto, system-ui, sans-serif;
+  -webkit-font-smoothing: antialiased;
+  letter-spacing: -0.005em;
   font-size: 16px;
   line-height: 1.4;
   background: var(--hg);
@@ -44,25 +56,28 @@ body {
   display: flex;
   align-items: center;
   gap: 0.5rem;
-  padding: 0.75rem 1rem;
-  background: var(--akzent);
-  color: var(--akzent-text);
+  padding: max(0.9rem, env(safe-area-inset-top)) 1.1rem 0.7rem;
+  background: var(--glas);
+  color: var(--text);
+  -webkit-backdrop-filter: saturate(180%) blur(18px);
+  backdrop-filter: saturate(180%) blur(18px);
 }
-.kopf h1 { font-size: 1.15rem; margin: 0; flex: 1; }
-.kopf a { color: inherit; text-decoration: none; font-size: 1.3rem; }
+.kopf h1 { font-size: 1.7rem; font-weight: 750; letter-spacing: -0.025em; margin: 0; flex: 1; }
+.kopf a { color: var(--akzent); text-decoration: none; font-size: 1.9rem; line-height: 1; }
 
 .inhalt {
   max-width: 640px;
   margin: 0 auto;
-  padding: 1rem 1rem 5rem;
+  padding: 0.5rem 1.1rem 6rem;
 }
 
 .karte {
   background: var(--karte);
-  border: 1px solid var(--rand);
+  border: 0;
   border-radius: var(--radius);
-  padding: 0.85rem 1rem;
-  margin-bottom: 0.6rem;
+  box-shadow: var(--schatten);
+  padding: 1rem 1.1rem;
+  margin-bottom: 0.9rem;
 }
 
 .knopf {
@@ -73,18 +88,19 @@ body {
   min-height: 44px;
   padding: 0.5rem 1rem;
   border: 0;
-  border-radius: var(--radius);
+  border-radius: var(--radius-k);
   background: var(--akzent);
   color: var(--akzent-text);
   font: inherit;
-  font-weight: 600;
+  font-weight: 650;
   cursor: pointer;
   text-decoration: none;
 }
 .knopf.zweit {
-  background: transparent;
+  background: var(--karte);
   color: var(--text);
-  border: 1px solid var(--rand);
+  border: 0;
+  box-shadow: var(--schatten);
 }
 .knopf.klein { min-height: 36px; padding: 0.3rem 0.7rem; font-size: 0.9rem; }
 
@@ -93,7 +109,7 @@ body {
   padding: 0.1rem 0.55rem;
   border-radius: 999px;
   font-size: 0.8rem;
-  background: var(--rand);
+  background: var(--linie);
   color: var(--text);
 }
 
@@ -102,11 +118,18 @@ input, select, textarea {
   width: 100%;
   min-height: 44px;
   padding: 0.5rem 0.65rem;
-  border: 1px solid var(--rand);
-  border-radius: 8px;
+  border: 0;
+  border-radius: var(--radius-k);
   background: var(--karte);
+  box-shadow: inset 0 0 0 1px var(--rand);
   color: var(--text);
   font: inherit;
 }
+input:focus, select:focus, textarea:focus { outline: none; box-shadow: inset 0 0 0 2px var(--akzent); }
+input[type="checkbox"], input[type="radio"] { width: auto; min-height: 0; box-shadow: none; accent-color: var(--akzent); }
 
-h2 { font-size: 1rem; color: var(--text-leise); margin: 1.4rem 0 0.5rem; text-transform: uppercase; letter-spacing: 0.04em; }
+h2 { color: var(--text-leise); margin: 1.4rem 0 0.5rem; text-transform: uppercase; letter-spacing: 0.06em; font-weight: 650; font-size: 0.78rem; }
+
+dialog { border-radius: var(--radius) !important; box-shadow: 0 20px 60px rgb(0 0 0 / .25); }
+.kopf-knopf { border: 0 !important; background: var(--linie) !important; color: var(--text) !important; font-weight: 600; }
+.kopf-knopf[aria-pressed="true"] { background: var(--akzent) !important; color: var(--akzent-text) !important; }
