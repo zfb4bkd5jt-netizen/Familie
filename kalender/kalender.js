@@ -51,7 +51,10 @@
     var d = Familie.laden(ESSEN_KEY, null);
     if (!d || !d.plan || !d.plan[iso]) return [];
     var gerichte = d.gerichte || [];
-    var name = function (id) { var g = gerichte.find(function (x) { return x.id === id; }); return g ? g.name : null; };
+    var name = function (id) {
+      if (typeof id === "string" && id.indexOf("text:") === 0) return id.slice(5);  // Freitext, z. B. "Essen bei Oma"
+      var g = gerichte.find(function (x) { return x.id === id; }); return g ? g.name : null;
+    };
     var e = d.plan[iso];
     return [["mittag", "Mittag"], ["abend", "Abend"]].filter(function (m) { return e[m[0]] && name(e[m[0]]); })
       .map(function (m) { return { titel: m[1] + ": " + name(e[m[0]]), datum: iso, modul: "essen" }; });

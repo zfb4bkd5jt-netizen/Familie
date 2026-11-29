@@ -82,7 +82,8 @@
     const neu = Familie.laden(SPEICHER, null);
     if (!neu || !Array.isArray(neu.gerichte)) return;
     daten = neu;
-    if (!$('#gericht-dialog').open && !$('#rezept-dialog').open) zeigeAktuell();
+    const tippt = document.activeElement && document.activeElement.classList.contains('freitext-eingabe');
+    if (!$('#gericht-dialog').open && !$('#rezept-dialog').open && !tippt) zeigeAktuell();
   });
 
   // ---------- Zustand ----------
@@ -165,15 +166,46 @@
         el('div', { class: 'tagname' }, el('strong', { text: TAGNAMEN[d.getDay()] }), el('span', { class: 'leise', text: fmt(d) })),
         el('div', { class: 'mahlzeiten' }, mahlzeitenAm(d).map(([key, label]) =>
           el('label', { class: 'mahlzeit' }, el('span', { class: 'leise', text: label }),
-            el('select', {
-              'aria-label': `${TAGNAMEN[d.getDay()]} ${label}`,
-              onchange: e => setzePlan(iso, key, e.target.value)
-            },
-              el('option', { value: '', text: '–' }),
-              sortiert.map(g => el('option', { value: g.id, selected: eintrag[key] === g.id, text: g.name + (g.schnell ? ' ⚡' : '') }))
-            ))))
+            platzFeld(iso, eintrag[key], `${TAGNAMEN[d.getDay()]} ${label}`, key, sortiert))))
       );
     }));
+  }
+
+  // Ein Platz im Plan: Auswahl aus den Rezepten oder freier Text ("Essen bei Oma").
+  // Freitext erzeugt keine Einkaufsartikel.
+  const FREI = '__freitext';
+  function platzFeld(iso, wert, name, key, sortiert) {
+    const text = L.freitext(wert);
+    if (text != null) return freitextFeld(iso, key, name, text);
+    const auswahl = el('select', {
+      'aria-label': name,
+      onchange: e => {
+        if (e.target.value !== FREI) { setzePlan(iso, key, e.target.value); return; }
+        const feld = freitextFeld(iso, key, name, '');
+        auswahl.replaceWith(feld);
+        feld.querySelector('input').focus();
+      }
+    },
+      el('option', { value: '', text: '–' }),
+      el('option', { value: FREI, text: '✏️ Eigener Text …' }),
+      sortiert.map(g => el('option', { value: g.id, selected: wert === g.id, text: g.name + (g.schnell ? ' ⚡' : '') })));
+    return auswahl;
+  }
+
+  function freitextFeld(iso, key, name, text) {
+    const zurueck = () => { setzePlan(iso, key, ''); zeigeWoche(); };
+    const eingabe = el('input', {
+      type: 'text', class: 'freitext-eingabe', value: text, maxlength: '60', enterkeyhint: 'done',
+      placeholder: 'z. B. Essen bei Oma', 'aria-label': name + ' (eigener Text)',
+      onkeydown: e => { if (e.key === 'Enter') e.target.blur(); if (e.key === 'Escape') { e.target.value = text; e.target.blur(); } },
+      onblur: e => {
+        const neu = e.target.value.trim();
+        if (!neu) { zurueck(); return; }
+        if (neu !== text) { setzePlan(iso, key, L.alsFreitext(neu)); text = neu; }
+      }
+    });
+    return el('span', { class: 'freitext' }, el('span', { class: 'freitext-stift', 'aria-hidden': 'true', text: '✏️' }), eingabe,
+      el('button', { type: 'button', class: 'freitext-weg', title: 'Wieder Rezept wählen', 'aria-label': 'Eigenen Text entfernen', onmousedown: e => e.preventDefault(), onclick: e => { e.preventDefault(); zurueck(); } }, '×'));
   }
 
   function setzePlan(iso, key, id) {

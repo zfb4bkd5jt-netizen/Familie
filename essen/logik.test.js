@@ -139,3 +139,18 @@ test('textAufListe: Schnell-Plus und Siri setzen Posten auf die laufende Woche',
   L.textAufListe(d, 'Regal', { ...o, idBasis: 'plus-2', liste: 'ikea' });
   assert.strictEqual(w.extra[2].liste, 'ikea');
 });
+
+test('Freitext im Plan erzeugt keine Einkaufsartikel', () => {
+  const g = [{ id: 'a', name: 'A', zutaten: ['500 g Nudeln'].map(L.zutatLesen) }];
+  const wert = L.alsFreitext('  Essen bei Oma ');
+  assert.equal(wert, 'text:Essen bei Oma');
+  assert.equal(L.freitext(wert), 'Essen bei Oma');
+  assert.equal(L.freitext('a'), null);
+  assert.equal(L.freitext(undefined), null);
+  const liste = L.einkaufslisteBilden(['a', wert], g);
+  assert.equal(liste.length, 1);
+  assert.equal(liste[0].name, 'Nudeln');
+  // Vorschlag füllt nur leere Plätze; Freitext zählt als belegt und wird nicht als Gericht gewählt.
+  const v = L.vorschlagen(['x'], [wert], g, () => 0);
+  assert.equal(v.x, 'a');
+});

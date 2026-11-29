@@ -57,3 +57,10 @@ test("Termine sortiert, ganztags zuerst, doppelte raus", () => {
   ], "2026-11-30");
   assert.deepStrictEqual(t.map(x => x.titel), ["Restmüll", "Kita-Fest", "Zahnarzt"]);
 });
+test("Freitext aus dem Essensplan erscheint in Heute", () => {
+  const daten = { gerichte: [{ id: "a", name: "Nudeln", schnell: true }], plan: { "2026-11-28": { mittag: "text:Wurst am W-Markt", abend: "a" } } };
+  assert.deepStrictEqual(L.essen(daten, "2026-11-28"), [
+    { mahlzeit: "Mittag", name: "Wurst am W-Markt", schnell: false, freitext: true },
+    { mahlzeit: "Abend", name: "Nudeln", schnell: true }
+  ]);
+});

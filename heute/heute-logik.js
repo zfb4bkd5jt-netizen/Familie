@@ -74,7 +74,10 @@
     var gerichte = daten.gerichte || [];
     var e = daten.plan[iso];
     return [["mittag", "Mittag"], ["abend", "Abend"]].map(function (m) {
-      var g = e[m[0]] && gerichte.find(function (x) { return x.id === e[m[0]]; });
+      var wert = e[m[0]];
+      // Freitext wie "Essen bei Oma" steht als "text:…" im Plan.
+      if (typeof wert === "string" && wert.indexOf("text:") === 0) return { mahlzeit: m[1], name: wert.slice(5), schnell: false, freitext: true };
+      var g = wert && gerichte.find(function (x) { return x.id === wert; });
       return g ? { mahlzeit: m[1], name: g.name, schnell: !!g.schnell } : null;
     }).filter(Boolean);
   }

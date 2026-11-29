@@ -82,3 +82,11 @@ dialog label.zeile input { width: auto; }
 #einkaufsliste .verschieben { font-size: 1rem; padding: 2px 4px; }
 #einkaufsliste .entfernen { font-size: 1.15rem; padding: 0 4px; }
 #einkaufsliste .zaehler { margin-bottom: 6px; }
+
+/* Freitext statt Rezept ("Essen bei Oma") */
+.freitext { display: flex; align-items: center; gap: 4px; min-width: 0; border: 1px dashed var(--rand); border-radius: 8px; padding-left: 8px; background: var(--karte); }
+.freitext:focus-within { border-style: solid; border-color: var(--akzent); }
+.freitext-stift { font-size: .85rem; }
+.freitext .freitext-eingabe { border: 0; padding-left: 2px; background: none; font-style: italic; }
+.freitext .freitext-eingabe:focus { outline: none; font-style: normal; }
+.freitext-weg { flex: none; border: 0; background: none; color: var(--text-leise); font-size: 1.3rem; line-height: 1; padding: 4px 10px; cursor: pointer; }
