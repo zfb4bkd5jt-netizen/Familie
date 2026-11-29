@@ -16,7 +16,7 @@ test("kein Sport in den Ferien und an Feiertagen, sonst bis Schuljahresende", ()
   assert.strictEqual(sport("2026-12-28"), 0);   // Mo, Weihnachtsferien
   assert.strictEqual(sport("2027-01-04"), 0);   // Mo, Weihnachtsferien
   assert.strictEqual(sport("2027-01-07"), 1);   // Do, wieder Schule
-  assert.strictEqual(sport("2027-02-08"), 1);   // Mo, 2. Halbjahr
+  assert.strictEqual(sport("2027-02-11"), 1);   // Do, 2. Halbjahr (Mo 08.02. ist Rosenmontag, frei)
   assert.strictEqual(sport("2027-03-22"), 0);   // Mo, Osterferien
   assert.strictEqual(sport("2027-04-05"), 1);   // Mo nach Ostern
   assert.strictEqual(sport("2027-05-06"), 0);   // Do, Christi Himmelfahrt
@@ -63,4 +63,30 @@ test("Freitext aus dem Essensplan erscheint in Heute", () => {
     { mahlzeit: "Mittag", name: "Wurst am W-Markt", schnell: false, freitext: true },
     { mahlzeit: "Abend", name: "Nudeln", schnell: true }
   ]);
+});
+test("bewegliche Ferientage laut Elternbrief: kein Sport, kein Bus", () => {
+  assert.ok(L.inFerien("2027-02-08"));   // Rosenmontag
+  assert.ok(L.inFerien("2027-05-07"));   // Freitag nach Himmelfahrt
+  assert.ok(L.inFerien("2027-05-28"));   // Freitag nach Fronleichnam
+  assert.ok(!L.inFerien("2027-02-09"));
+  assert.strictEqual(sport("2027-02-08"), 0);
+});
+test("Schultermine erscheinen am Tag, Vorbereitung am Vortag", () => {
+  const ids = iso => L.hinweise(iso).map(h => h.id);
+  assert.ok(ids("2026-12-09").includes("schule-2026-12-09"));          // Verkehrstheater Hubenfeld
+  assert.ok(!ids("2026-12-08").includes("schule-2026-12-08"));         // Gosenbach nicht
+  assert.ok(ids("2027-02-03").includes("schule-vorher-2027-02-04"));   // Kostüm bereitlegen
+  assert.ok(ids("2027-02-04").includes("schule-2027-02-04"));
+  assert.strictEqual(L.hinweise("2026-12-01").length, 0);              // Vorlesewettbewerb nur Klasse 2–4
+  assert.ok(L.hinweise("2026-12-17").some(h => /Kuchen-Waffel/.test(h.text)));
+});
+test("Schultermine liegen an Schultagen und sind sortiert", () => {
+  L.SCHULTERMINE.forEach((t, i) => {
+    const w = L.wochentag(t.datum);
+    assert.ok(w >= 1 && w <= 5, t.datum);
+    assert.ok(!L.inFerien(t.datum), t.datum);
+  });
+  const k = L.kommendeSchultermine("2026-11-29");
+  assert.strictEqual(k[0].datum, "2026-12-07");
+  assert.ok(!L.kommendeSchultermine("2027-07-07").some(t => t.datum < "2027-07-07"));
 });

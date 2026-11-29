@@ -78,6 +78,8 @@
     inhalt.appendChild(eingabeKarte(kind));
     if (entwurf.vorschlaege) inhalt.appendChild(vorschlagsBereich(kind));
     inhalt.appendChild(demnaechst(kind, d));
+    var sj = schuljahr(kind);
+    if (sj) inhalt.appendChild(sj);
     inhalt.appendChild(abgelegt(kind, d));
   }
 
@@ -230,6 +232,30 @@
         el("span", { class: "was", text: titel })
       ]));
     });
+    return box;
+  }
+
+  /* Feste Schultermine aus dem Elternbrief (heute/heute-logik.js), nur bei Benno. */
+  function schuljahr(kind) {
+    var L = window.HeuteLogik;
+    if (!L || !L.kommendeSchultermine || !/benno/i.test(kind.name)) return null;
+    var heute = Familie.heute();
+    var termine = L.kommendeSchultermine(heute);
+    var ogs = L.OGS_FERIEN.filter(function (f) { return f[1] >= heute; });
+    if (!termine.length && !ogs.length) return null;
+    var box = el("section", {}, [el("h2", { text: "Schuljahr 2026/27" })]);
+    termine.forEach(function (t) {
+      box.appendChild(el("div", { class: "karte termin" }, [
+        el("span", { class: "wann", text: kurzDatum(t.datum) }),
+        el("span", { class: "was", text: t.symbol + " " + t.text.replace(/^Benno:\s*/, "") })
+      ]));
+    });
+    if (ogs.length) {
+      box.appendChild(el("p", { class: "leise", text: "OGS-Ferienbetreuung nur: " + ogs.map(function (f) {
+        return kurzDatum(f[0]) + "–" + kurzDatum(f[1]) + " (" + f[2] + ")";
+      }).join(", ") + ". In den Weihnachtsferien keine." }));
+    }
+    box.appendChild(el("p", { class: "leise klein", text: "Aus dem Elternbrief vom 02.10.2026. Erscheint am Tag in Heute und in den Benachrichtigungen." }));
     return box;
   }
 

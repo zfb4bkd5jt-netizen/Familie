@@ -7,14 +7,15 @@
 
   /* Schulfreie Tage NRW (inklusive): Ferien laut Ferienordnung des Schulministeriums NRW
      und gesetzliche Feiertage an Schultagen. An diesen Tagen keine Schul-Hinweise und kein Bus.
-     Bewegliche Ferientage der Schule (Rosenmontag usw.) hier ergänzen, sobald sie bekannt sind.
+     Bewegliche Ferientage laut Elternbrief der Grundschule auf dem Hubenfeld vom 02.10.2026.
      Nächstes Schuljahr (ab 01.09.2027) rechtzeitig nachtragen. */
   var FERIEN = [
     ["2026-12-23", "2027-01-06"],  // Weihnachtsferien
+    ["2027-02-08", "2027-02-08"],  // Rosenmontag (beweglicher Ferientag)
     ["2027-03-22", "2027-04-03"],  // Osterferien (inkl. Karfreitag, Ostermontag)
-    ["2027-05-06", "2027-05-06"],  // Christi Himmelfahrt
+    ["2027-05-06", "2027-05-07"],  // Christi Himmelfahrt + Freitag danach
     ["2027-05-17", "2027-05-18"],  // Pfingstmontag + Pfingstferien
-    ["2027-05-27", "2027-05-27"],  // Fronleichnam
+    ["2027-05-27", "2027-05-28"],  // Fronleichnam + Freitag danach (beweglicher Ferientag)
     ["2027-07-19", "2027-08-31"]   // Sommerferien
   ];
 
@@ -46,6 +47,61 @@
     }
   ];
 
+  /* Einzelne Schultermine von Benno (Klasse 1b, Standort Hubenfeld) aus dem Elternbrief vom 02.10.2026.
+     Erscheinen am Tag selbst in der Heute-Karte und in der Morgen-Push, am Vorabend in der Abend-Push.
+     vorher: zusätzlicher Hinweis am Tag davor (für Dinge, die man vorbereiten muss).
+     Nur Termine für Klasse 1 am Standort Hubenfeld; Klasse 2–4 und Gosenbach sind weggelassen. */
+  var SCHULTERMINE = [
+    { datum: "2026-12-09", symbol: "🚦", text: "Benno: Verkehrstheater in der Schule" },
+    { datum: "2026-12-16", symbol: "⛪", text: "Benno: Weihnachtsgottesdienst der Schule" },
+    { datum: "2026-12-17", symbol: "🧇", text: "Benno: Kuchen-Waffel-Tag, Kleingeld für die Spende mitgeben",
+      vorher: "Morgen Kuchen-Waffel-Tag: Kleingeld für Benno bereitlegen" },
+    { datum: "2027-02-04", symbol: "🎭", text: "Benno: Karneval in der Schule",
+      vorher: "Morgen Karneval in der Schule: Kostüm für Benno bereitlegen" },
+    { datum: "2027-03-03", symbol: "🎧", text: "Benno: Ohrenkino in der Schule" },
+    { datum: "2027-03-18", symbol: "🧇", text: "Benno: Kuchen-Waffel-Tag, Kleingeld für die Spende mitgeben",
+      vorher: "Morgen Kuchen-Waffel-Tag: Kleingeld für Benno bereitlegen" },
+    { datum: "2027-05-11", symbol: "🏃", text: "Benno: Sponsorenlauf, Sportzeug mitgeben" },
+    { datum: "2027-06-15", symbol: "🏅", text: "Benno: Sportfest, Sportzeug mitgeben" },
+    { datum: "2027-06-23", symbol: "🏅", text: "Benno: Ausweichtermin Sportfest (falls es am 15.06. ausgefallen ist)" },
+    { datum: "2027-07-06", symbol: "🧇", text: "Benno: Kuchen-Waffel-Tag, Kleingeld für die Spende mitgeben",
+      vorher: "Morgen Kuchen-Waffel-Tag: Kleingeld für Benno bereitlegen" },
+    /* OGS-Ferienbetreuung gibt es nur in diesen Wochen (Vorgabe des Schulträgers); rechtzeitig vorher erinnern. */
+    { datum: "2026-12-07", symbol: "🧒", text: "Weihnachtsferien 23.12.–06.01.: keine OGS-Ferienbetreuung, Betreuung für Benno planen" },
+    { datum: "2027-02-22", symbol: "🧒", text: "Osterferien: OGS-Betreuung nur 22.–25.03., für die 2. Woche (30.03.–02.04.) Betreuung für Benno planen" },
+    { datum: "2027-06-07", symbol: "🧒", text: "Sommerferien 19.07.–31.08.: OGS-Betreuung nur 16.–27.08., Rest für Benno planen" },
+    { datum: "2027-09-20", symbol: "🧒", text: "Herbstferien 2027: OGS-Betreuung nur 02.–05.11. (2. Woche), 1. Woche für Benno planen" }
+  ];
+
+  /* Ferienbetreuung der OGS (für die Übersicht im Modul Schule & Kita). */
+  var OGS_FERIEN = [
+    ["2027-03-22", "2027-03-25", "Osterferien, 1. Woche"],
+    ["2027-08-16", "2027-08-27", "Sommerferien, 5. und 6. Woche"],
+    ["2027-11-02", "2027-11-05", "Herbstferien 2027, 2. Woche"]
+  ];
+
+  function plusTag(iso, n) {
+    var t = iso.split("-").map(Number);
+    var d = new Date(t[0], t[1] - 1, t[2] + n);
+    return d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0");
+  }
+
+  /* Schultermine als Hinweise für einen Tag: der Termin selbst und Vorbereitungen für morgen. */
+  function schultermine(iso, liste) {
+    var aus = [];
+    (liste || SCHULTERMINE).forEach(function (t) {
+      if (t.datum === iso) aus.push({ id: "schule-" + t.datum, symbol: t.symbol, text: t.text, datum: t.datum });
+      if (t.vorher && plusTag(t.datum, -1) === iso) aus.push({ id: "schule-vorher-" + t.datum, symbol: t.symbol, text: t.vorher, datum: t.datum });
+    });
+    return aus;
+  }
+
+  /* Kommende Schultermine ab einem Tag, sortiert (für die Übersicht). */
+  function kommendeSchultermine(ab, liste) {
+    return (liste || SCHULTERMINE).filter(function (t) { return t.datum >= ab; })
+      .sort(function (a, b) { return a.datum < b.datum ? -1 : a.datum > b.datum ? 1 : 0; });
+  }
+
   function wochentag(iso) {
     var t = iso.split("-").map(Number);
     return new Date(t[0], t[1] - 1, t[2]).getDay();
@@ -58,7 +114,7 @@
   /* Hinweise, die am Tag gelten. */
   function hinweise(iso, googleTermine, liste) {
     var g = googleTermine || [];
-    return (liste || HINWEISE).filter(function (h) {
+    var feste = (liste || HINWEISE).filter(function (h) {
       if (h.wochentage.indexOf(wochentag(iso)) < 0) return false;
       if (h.bis && iso > h.bis) return false;
       if (h.ab && iso < h.ab) return false;
@@ -66,6 +122,7 @@
       if (h.googleTitel && g.some(function (t) { return h.googleTitel.test(t.titel); })) return false;
       return true;
     });
+    return liste ? feste : feste.concat(schultermine(iso));
   }
 
   /* Essen des Tages aus dem Essensplan ({gerichte, plan}). */
@@ -97,5 +154,5 @@
     });
   }
 
-  global.HeuteLogik = { FERIEN: FERIEN, FERIEN_BEKANNT_BIS: FERIEN_BEKANNT_BIS, HINWEISE: HINWEISE, hinweise: hinweise, inFerien: inFerien, essen: essen, termine: termine, wochentag: wochentag };
+  global.HeuteLogik = { SCHULTERMINE: SCHULTERMINE, OGS_FERIEN: OGS_FERIEN, schultermine: schultermine, kommendeSchultermine: kommendeSchultermine, FERIEN: FERIEN, FERIEN_BEKANNT_BIS: FERIEN_BEKANNT_BIS, HINWEISE: HINWEISE, hinweise: hinweise, inFerien: inFerien, essen: essen, termine: termine, wochentag: wochentag };
 })(typeof window !== "undefined" ? window : globalThis);
