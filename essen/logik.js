@@ -192,6 +192,12 @@
     return ergebnis;
   }
 
+  // Freitext im Plan ("Essen bei Oma"): steht statt einer Rezept-id als "text:…" im Plan.
+  // Er passt zu keinem Gericht und erzeugt deshalb keine Einkaufsartikel.
+  const FREITEXT = 'text:';
+  const freitext = wert => typeof wert === 'string' && wert.startsWith(FREITEXT) ? wert.slice(FREITEXT.length) : null;
+  const alsFreitext = text => FREITEXT + String(text).trim();
+
   // Text von Siri ("Milch und Butter", "dm: Zahnpasta, Duschgel") in einzelne Artikel zerlegen.
   // Ein Präfix "<liste>:" legt die Liste fest. Zahlwörter am Anfang werden zu Ziffern.
   const ZAHLWOERTER = { ein: 1, eine: 1, einen: 1, zwei: 2, drei: 3, vier: 4, fünf: 5, sechs: 6, sieben: 7, acht: 8, neun: 9, zehn: 10, zwölf: 12 };
@@ -239,7 +245,7 @@
   }
 
   const EINKAUFSLISTEN = [['lidl', 'LIDL'], ['dm', 'DM'], ['heimweg', 'Heimweg'], ['ikea', 'IKEA'], ['baumarkt', 'Baumarkt'], ['apotheke', 'Apotheke']];
-  const api = { textAufListe, EINKAUFSLISTEN, KATEGORIEN, istGrundvorrat, kategorieRaten, zutatLesen, zutatSchreiben, isoDatum, wochenStart, wochenTage, isoWoche, einkaufslisteBilden, einkaufMitUebertrag, namensSchluessel, eingangLesen, listeAlsText, vorschlagen, normalisiere };
+  const api = { FREITEXT, freitext, alsFreitext, textAufListe, EINKAUFSLISTEN, KATEGORIEN, istGrundvorrat, kategorieRaten, zutatLesen, zutatSchreiben, isoDatum, wochenStart, wochenTage, isoWoche, einkaufslisteBilden, einkaufMitUebertrag, namensSchluessel, eingangLesen, listeAlsText, vorschlagen, normalisiere };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   global.EssenLogik = api;
 })(typeof window !== 'undefined' ? window : globalThis);
