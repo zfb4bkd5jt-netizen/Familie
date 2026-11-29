@@ -164,4 +164,35 @@ test("Offline geänderte Daten werden später nachgeladen", async () => {
   assert.deepStrictEqual(JSON.parse(srv.daten["familie.personen"]), [{ id: "t", name: "Tilda" }]);
 });
 
+/* ---------- Verbundene Handys ---------- */
+
+test("Geräteliste wird synchronisiert, Geräte-ID nicht", () => {
+  assert.ok(FamilieSync.wirdSynchronisiert(FamilieSync.GERAETE_KEY));
+  assert.ok(!FamilieSync.wirdSynchronisiert("familie.push.geraet.id"));
+});
+test("Gerät trägt sich ein und meldet sich höchstens alle 15 Minuten", () => {
+  const { geraetEintragen } = FamilieSync;
+  const e = { id: "g1", typ: "iPhone", offline: true };
+  const l1 = geraetEintragen([], e, "2026-11-29T10:00:00.000Z");
+  assert.deepStrictEqual(l1, [{ id: "g1", typ: "iPhone", name: "iPhone", zuletzt: "2026-11-29T10:00:00.000Z", offline: true }]);
+  assert.strictEqual(geraetEintragen(l1, e, "2026-11-29T10:10:00.000Z"), null);
+  const l2 = geraetEintragen(l1.map(g => Object.assign({}, g, { name: "Matthias" })), e, "2026-11-29T10:20:00.000Z");
+  assert.strictEqual(l2[0].name, "Matthias");                 // eigener Name bleibt
+  assert.strictEqual(l2[0].zuletzt, "2026-11-29T10:20:00.000Z");
+  const l3 = geraetEintragen(l2, { id: "g2", typ: "Samsung", offline: false }, "2026-11-29T10:21:00.000Z");
+  assert.deepStrictEqual(l3.map(g => g.id), ["g1", "g2"]);
+});
+test("Gerätetyp und Zeitangabe", () => {
+  const { geraetTyp, zuletztText } = FamilieSync;
+  assert.strictEqual(geraetTyp("Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X)", "iPhone", 5), "iPhone");
+  assert.strictEqual(geraetTyp("Mozilla/5.0 (Linux; Android 14; SM-S921B)", "Linux", 5), "Samsung");
+  assert.strictEqual(geraetTyp("Mozilla/5.0 (Linux; Android 14; Pixel 8)", "Linux", 5), "Android");
+  const jetzt = Date.parse("2026-11-29T12:00:00Z");
+  assert.strictEqual(zuletztText("2026-11-29T11:59:30Z", jetzt), "gerade eben");
+  assert.strictEqual(zuletztText("2026-11-29T11:40:00Z", jetzt), "vor 20 Minuten");
+  assert.strictEqual(zuletztText("2026-11-29T09:00:00Z", jetzt), "vor 3 Stunden");
+  assert.strictEqual(zuletztText("2026-11-28T10:00:00Z", jetzt), "gestern");
+  assert.strictEqual(zuletztText("2026-11-25T12:00:00Z", jetzt), "vor 4 Tagen");
+});
+
 process.on("beforeExit", () => { if (fehler) { console.log(fehler + " Test(s) fehlgeschlagen"); process.exitCode = 1; } });
