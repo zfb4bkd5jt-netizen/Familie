@@ -6,8 +6,8 @@
 .anlass .text { flex: 1; min-width: 0; }
 .anlass .titel { display: block; font-weight: 600; overflow-wrap: anywhere; }
 .anlass .meta { display: flex; flex-wrap: wrap; gap: 0.3rem 0.6rem; align-items: center; font-size: 0.85rem; color: var(--text-leise); margin-top: 0.15rem; }
-.anlass.bald { border-left: 4px solid var(--akzent); }
-.anlass.heute { border-left: 4px solid var(--gefahr); }
+.anlass.bald { box-shadow: inset 4px 0 0 var(--akzent), var(--schatten); }
+.anlass.heute { box-shadow: inset 4px 0 0 var(--gefahr), var(--schatten); }
 .chip.ok { background: color-mix(in srgb, var(--ok) 22%, transparent); }
 .chip.warn-chip { background: color-mix(in srgb, var(--gefahr) 18%, transparent); }
 

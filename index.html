@@ -3,7 +3,8 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <meta name="theme-color" content="#2f6f62">
+  <meta name="theme-color" content="#f3f4f1" media="(prefers-color-scheme: light)">
+  <meta name="theme-color" content="#0e1012" media="(prefers-color-scheme: dark)">
   <title>Familie Bieler</title>
   <link rel="icon" href="gemeinsam/logo.svg" type="image/svg+xml">
   <link rel="apple-touch-icon" href="gemeinsam/icons/apple-touch-icon.png">
@@ -12,22 +13,29 @@
   <link rel="stylesheet" href="gemeinsam/style.css">
   <link rel="stylesheet" href="heute/heute.css">
   <style>
-    .logo-gross { display: block; width: min(28vw, 110px); height: auto; margin: 0 auto 0.4rem; }
+    /* Begrüßung oben statt Kopfbalken */
+    .start { padding-top: max(1.1rem, env(safe-area-inset-top)); }
+    .begruessung { display: flex; align-items: center; gap: 0.8rem; margin: 0.2rem 0 1rem; }
+    .begruessung div { flex: 1; min-width: 0; }
+    .begruessung small { display: block; color: var(--text-leise); font-size: 0.95rem; font-weight: 500; }
+    .begruessung h1 { margin: 0; font-size: 1.9rem; line-height: 1.1; letter-spacing: -0.03em; font-weight: 780; }
+    .begruessung img { width: 64px; height: 64px; flex: none; }
     /* Bereiche als Kacheln, 3 Spalten wie App-Symbole */
-    .kacheln { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0.55rem; margin: 0.9rem 0; }
+    .kacheln { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0.7rem; margin: 0.2rem 0 1rem; }
     .kachel {
       --f: var(--akzent);
-      position: relative; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 0.45rem;
-      aspect-ratio: 1 / 1; padding: 0.6rem 0.4rem; border-radius: 18px; text-align: center;
-      background: color-mix(in srgb, var(--f) 13%, var(--karte)); border: 1px solid color-mix(in srgb, var(--f) 22%, var(--rand));
-      color: var(--text); text-decoration: none; -webkit-tap-highlight-color: transparent;
+      position: relative; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 0.55rem;
+      aspect-ratio: 1 / 0.92; padding: 0.6rem 0.4rem; border-radius: 22px; text-align: center;
+      background: var(--karte); box-shadow: var(--schatten);
+      color: var(--text); text-decoration: none; -webkit-tap-highlight-color: transparent; transition: transform .12s;
     }
     .kachel:active { transform: scale(0.96); }
-    .kachel .ik { width: 3rem; height: 3rem; border-radius: 14px; display: grid; place-items: center; font-size: 1.7rem;
-      background: color-mix(in srgb, var(--f) 22%, var(--karte)); }
-    .kachel strong { font-size: 0.85rem; line-height: 1.2; overflow-wrap: anywhere; }
-    .kachel .zahl { position: absolute; top: 0.4rem; right: 0.4rem; min-width: 1.6rem; height: 1.6rem; padding: 0 0.45rem; border-radius: 999px;
-      background: var(--f); color: #fff; font-size: 0.85rem; font-weight: 700; display: grid; place-items: center; }
+    .kachel .ik { width: 2.9rem; height: 2.9rem; border-radius: 15px; display: grid; place-items: center;
+      background: color-mix(in srgb, var(--f) 14%, var(--karte)); color: var(--f); }
+    .kachel .ik svg { width: 1.5rem; height: 1.5rem; }
+    .kachel strong { font-size: 0.82rem; font-weight: 620; line-height: 1.2; letter-spacing: -0.01em; overflow-wrap: anywhere; }
+    .kachel .zahl { position: absolute; top: 0.5rem; right: 0.5rem; min-width: 1.35rem; height: 1.35rem; padding: 0 0.4rem; border-radius: 999px;
+      background: var(--f); color: #fff; font-size: 0.72rem; font-weight: 700; display: grid; place-items: center; }
     .kachel .zahl.warn { background: var(--gefahr); }
     .kachel .zahl[hidden] { display: none; }
     .f-einkauf { --f: #3f9a4a; } .f-essen { --f: #d9822b; } .f-aufgaben { --f: #2b7a9e; } .f-woche { --f: #5563c4; }
@@ -36,15 +44,16 @@
     /* Schnell-Plus */
     .inhalt { padding-bottom: 5.5rem; }
     .schnell-knopf { position: fixed; right: max(1rem, env(safe-area-inset-right)); bottom: max(1rem, env(safe-area-inset-bottom));
-      width: 3.6rem; height: 3.6rem; border-radius: 50%; border: 0; background: var(--akzent); color: var(--akzent-text);
-      font-size: 2rem; line-height: 1; box-shadow: 0 4px 14px rgb(0 0 0 / .25); cursor: pointer; z-index: 5; }
+      width: 3.5rem; height: 3.5rem; border-radius: 20px; border: 0; background: var(--akzent); color: var(--akzent-text);
+      display: grid; place-items: center; box-shadow: 0 8px 22px color-mix(in srgb, var(--akzent) 40%, transparent); cursor: pointer; z-index: 5; }
+    .schnell-knopf svg { width: 1.6rem; height: 1.6rem; }
     .schnell-knopf:active { transform: scale(0.94); }
     #schnell-dialog { border: 0; border-radius: var(--radius); padding: 1rem; width: min(480px, 94vw); background: var(--karte); color: var(--text);
       margin: auto auto max(1rem, env(safe-area-inset-bottom)); }
     #schnell-dialog::backdrop { background: rgb(0 0 0 / .35); }
     #schnell-dialog h2 { margin: 0 0 0.6rem; color: var(--text); text-transform: none; letter-spacing: 0; font-size: 1.15rem; }
     .s-reihe { display: flex; flex-wrap: wrap; gap: 0.35rem; margin: 0.2rem 0 0.4rem; }
-    .s-wahl { border: 1px solid var(--rand); background: transparent; color: var(--text); border-radius: 999px; padding: 0.4rem 0.8rem;
+    .s-wahl { border: 0; background: var(--linie); color: var(--text); border-radius: 999px; padding: 0.4rem 0.8rem;
       font: inherit; font-size: 0.9rem; min-height: 36px; cursor: pointer; }
     .s-wahl.an { background: var(--akzent); border-color: var(--akzent); color: var(--akzent-text); font-weight: 600; }
     #s-art .s-wahl { flex: 1; font-size: 1rem; }
@@ -53,32 +62,33 @@
       background: var(--text); color: var(--karte); padding: 0.6rem 1rem; border-radius: 999px; font-size: 0.9rem; max-width: 90vw; z-index: 6; }
     .s-meldung[hidden] { display: none; }
     @media (prefers-color-scheme: dark) {
-      .kachel { background: color-mix(in srgb, var(--f) 20%, var(--karte)); border-color: color-mix(in srgb, var(--f) 35%, var(--rand)); }
-      .kachel .ik { background: color-mix(in srgb, var(--f) 35%, var(--karte)); }
+      .kachel .ik { background: color-mix(in srgb, var(--f) 22%, var(--karte)); color: color-mix(in srgb, var(--f) 70%, white); }
     }
   </style>
 </head>
 <body>
-  <header class="kopf"><h1>Familie Bieler</h1></header>
-  <main class="inhalt">
-    <img class="logo-gross" src="gemeinsam/logo.svg" alt="Team Bieler">
+  <main class="inhalt start">
+    <header class="begruessung">
+      <div><small id="gruss">Hallo</small><h1>Familie Bieler</h1></div>
+      <img src="gemeinsam/logo.svg" alt="Team Bieler" width="64" height="64">
+    </header>
     <section id="heute" class="karte heute-karte" aria-label="Heute"></section>
     <!-- Module als Kacheln: jeweils ein Ordner mit eigener index.html. Neue Module hier ergänzen. -->
     <nav class="kacheln" aria-label="Bereiche">
-      <a class="kachel f-einkauf" href="essen/#einkauf" title="LIDL, DM, Heimweg und mehr"><span class="ik">🛒</span><strong>Einkauf</strong></a>
-      <a class="kachel f-essen" href="essen/" title="Wochenplan und Rezepte"><span class="ik">🍽️</span><strong>Essensplan</strong></a>
-      <a class="kachel f-aufgaben" href="aufgaben/" id="aufgaben-kachel" title="Müll, Arzttermine, Elternabende"><span class="ik">✅</span><span class="zahl" id="aufgaben-zahl" hidden></span><strong>Aufgaben</strong></a>
-      <a class="kachel f-woche" href="kalender/" title="Termine, Aufgaben und Essen auf einen Blick"><span class="ik">📅</span><strong>Woche</strong></a>
-      <a class="kachel f-bringen" href="bringen/" title="Wer bringt Tilda in die Kita und Benno zum Bus?"><span class="ik">🚸</span><strong>Bring-Plan</strong></a>
-      <a class="kachel f-kinder" href="kinder/" title="Nachrichten ablegen, Termine und Mitgeben draus machen"><span class="ik">🎒</span><strong>Schule &amp; Kita</strong></a>
-      <a class="kachel f-vorrat" href="vorrat/" title="Fast leer? Antippen, schon auf der Liste"><span class="ik">🧻</span><strong>Vorrat</strong></a>
-      <a class="kachel f-geburtstage" href="geburtstage/" id="geburtstage-kachel" title="Ideen sammeln, rechtzeitig erinnert werden"><span class="ik">🎂</span><span class="zahl" id="geburtstage-zahl" hidden></span><strong>Geburtstage</strong></a>
-      <a class="kachel f-einstellungen" href="gemeinsam/einstellungen.html" title="Handys verbinden, Benachrichtigungen"><span class="ik">⚙️</span><span class="zahl warn" id="sync-zahl" hidden>!</span><strong>Einstellungen</strong></a>
+      <a class="kachel f-einkauf" href="essen/#einkauf" title="LIDL, DM, Heimweg und mehr"><span class="ik"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="9" cy="20" r="1.4"/><circle cx="17.5" cy="20" r="1.4"/><path d="M2.5 3.5h2.8l2.4 11.4a1.6 1.6 0 0 0 1.6 1.3h8.3a1.6 1.6 0 0 0 1.5-1.2L21 8H6.2"/></svg></span><strong>Einkauf</strong></a>
+      <a class="kachel f-essen" href="essen/" title="Wochenplan und Rezepte"><span class="ik"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 3v6a3 3 0 0 0 6 0V3M9 3v18M18 21V3a3.5 3.5 0 0 0-3 3.5V13h3"/></svg></span><strong>Essensplan</strong></a>
+      <a class="kachel f-aufgaben" href="aufgaben/" id="aufgaben-kachel" title="Müll, Arzttermine, Elternabende"><span class="ik"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="m8.2 12.2 2.6 2.6 5-5.6"/></svg></span><span class="zahl" id="aufgaben-zahl" hidden></span><strong>Aufgaben</strong></a>
+      <a class="kachel f-woche" href="kalender/" title="Termine, Aufgaben und Essen auf einen Blick"><span class="ik"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3.5" y="5" width="17" height="15.5" rx="3"/><path d="M3.5 10h17M8 3v4M16 3v4"/></svg></span><strong>Woche</strong></a>
+      <a class="kachel f-bringen" href="bringen/" title="Wer bringt Tilda in die Kita und Benno zum Bus?"><span class="ik"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="6" cy="18" r="2.3"/><circle cx="18" cy="6" r="2.3"/><path d="M8.3 18H15a3 3 0 0 0 0-6H9a3 3 0 0 1 0-6h6.7"/></svg></span><strong>Bring-Plan</strong></a>
+      <a class="kachel f-kinder" href="kinder/" title="Nachrichten ablegen, Termine und Mitgeben draus machen"><span class="ik"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 10a5 5 0 0 1 5-5h4a5 5 0 0 1 5 5v9a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2z"/><path d="M9.5 5V3.8h5V5M8.5 14h7v3.5"/></svg></span><strong>Schule &amp; Kita</strong></a>
+      <a class="kachel f-vorrat" href="vorrat/" title="Fast leer? Antippen, schon auf der Liste"><span class="ik"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20.5 7.8 12 3 3.5 7.8v8.4L12 21l8.5-4.8z"/><path d="M3.5 7.8 12 12.6l8.5-4.8M12 12.6V21"/></svg></span><strong>Vorrat</strong></a>
+      <a class="kachel f-geburtstage" href="geburtstage/" id="geburtstage-kachel" title="Ideen sammeln, rechtzeitig erinnert werden"><span class="ik"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4.5 21v-8a2 2 0 0 1 2-2h11a2 2 0 0 1 2 2v8M3 21h18M4.5 15.5c1.3.9 2.7.9 3.8 0s2.5-.9 3.7 0 2.5.9 3.7 0 2.5-.9 3.8 0M12 11V8"/><path d="M12 5.6c.9 0 1.2-1.6 0-2.6-1.2 1-.9 2.6 0 2.6z"/></svg></span><span class="zahl" id="geburtstage-zahl" hidden></span><strong>Geburtstage</strong></a>
+      <a class="kachel f-einstellungen" href="gemeinsam/einstellungen.html" title="Handys verbinden, Benachrichtigungen"><span class="ik"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 6.5h9.5M18.5 6.5H20M4 12h3.5M12.5 12H20M4 17.5h11.5"/><circle cx="16" cy="6.5" r="2.3"/><circle cx="10" cy="12" r="2.3"/><circle cx="18" cy="17.5" r="2.3"/></svg></span><span class="zahl warn" id="sync-zahl" hidden>!</span><strong>Einstellungen</strong></a>
     </nav>
   </main>
 
   <!-- Schnell-Plus: Einkauf oder Aufgabe direkt von der Startseite (gemeinsam/schnell.js) -->
-  <button class="schnell-knopf" id="schnell-knopf" type="button" aria-label="Schnell hinzufügen: Einkauf oder Aufgabe" title="Schnell hinzufügen">+</button>
+  <button class="schnell-knopf" id="schnell-knopf" type="button" aria-label="Schnell hinzufügen: Einkauf oder Aufgabe" title="Schnell hinzufügen"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></button>
   <div class="s-meldung" id="s-meldung" role="status" hidden></div>
   <dialog id="schnell-dialog" aria-labelledby="s-titel">
     <form id="schnell-form">
@@ -115,6 +125,10 @@
   <script src="essen/logik.js"></script>
   <script src="gemeinsam/schnell.js"></script>
   <script>
+    (function () {
+      var h = new Date().getHours();
+      document.getElementById("gruss").textContent = h < 11 ? "Guten Morgen" : h < 18 ? "Hallo" : "Guten Abend";
+    })();
     function zahl(id, text, titel) {
       var el = document.getElementById(id);
       el.hidden = !text;

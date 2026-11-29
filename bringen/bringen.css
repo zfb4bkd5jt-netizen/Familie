@@ -5,7 +5,7 @@
 .klein { font-size: .82rem; margin: 4px 0 0; }
 
 .b-karte { padding: .6rem 1rem; }
-.b-karte.heute { border-left: 4px solid var(--akzent); }
+.b-karte.heute { box-shadow: inset 4px 0 0 var(--akzent), var(--schatten); }
 .b-karte.vorbei { opacity: .5; }
 .b-tag { display: flex; justify-content: space-between; align-items: baseline; margin: 0 0 2px; font-size: 1rem; }
 .b-tag span { font-weight: 400; font-size: .85rem; color: var(--text-leise); }
@@ -30,7 +30,7 @@
 .b-aus { flex: none; width: 36px; height: 36px; border: 0; border-radius: 50%; background: none; color: var(--text-leise); font: inherit; cursor: pointer; }
 .b-zeile.ausfall .b-weg { text-decoration: line-through; color: var(--text-leise); }
 .b-zeile.ausfall .b-tausch { font-weight: 400; color: var(--text-leise); }
-.b-link { border: 0; background: none; padding: 0; font: inherit; color: var(--akzent); text-decoration: underline; cursor: pointer; }
+.b-link { border: 0; background: none; padding: 0; font: inherit; color: var(--akzent); text-decoration: none; font-weight: 600; cursor: pointer; }
 
 dialog { border: 0; border-radius: var(--radius); padding: 16px; width: min(520px, 94vw); max-height: 90vh; background: var(--karte); color: var(--text); }
 dialog::backdrop { background: rgb(0 0 0 / .35); }

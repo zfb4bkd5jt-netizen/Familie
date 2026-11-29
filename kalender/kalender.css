@@ -3,13 +3,13 @@
 .heute-knopf { display: block; margin: 0.4rem auto 0.8rem; }
 
 .tag h3 { margin: 0 0 0.4rem; font-size: 1rem; }
-.tag.heute { border-left: 4px solid var(--akzent); }
+.tag.heute { box-shadow: inset 4px 0 0 var(--akzent), var(--schatten); }
 .tag.vorbei { opacity: 0.6; }
-.eintrag { display: flex; gap: 0.6rem; padding: 0.3rem 0; border-top: 1px solid var(--rand); align-items: baseline; }
+.eintrag { display: flex; gap: 0.6rem; padding: 0.3rem 0; border-top: 1px solid var(--linie); align-items: baseline; }
 .eintrag:first-of-type { border-top: 0; }
 .eintrag .zeit { flex: none; width: 4.2rem; font-size: 0.85rem; color: var(--text-leise); font-variant-numeric: tabular-nums; }
 .eintrag .was { flex: 1; min-width: 0; overflow-wrap: anywhere; display: flex; flex-wrap: wrap; gap: 0.2rem 0.5rem; align-items: baseline; }
-.eintrag a { color: inherit; }
+.eintrag a { color: inherit; text-decoration: none; }
 .eintrag .kal { font-size: 0.78rem; color: var(--text-leise); }
 .person-punkt { display: inline-block; width: 0.65rem; height: 0.65rem; border-radius: 50%; margin-right: 0.25rem; }
 .leise { color: var(--text-leise); font-size: 0.9rem; margin: 0.2rem 0 0.5rem; }

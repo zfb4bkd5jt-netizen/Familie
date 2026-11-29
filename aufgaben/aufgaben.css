@@ -14,8 +14,8 @@
 .aufgabe .text { flex: 1; min-width: 0; cursor: pointer; }
 .aufgabe .titel { font-weight: 600; overflow-wrap: anywhere; }
 .aufgabe .meta { font-size: 0.85rem; color: var(--text-leise); display: flex; flex-wrap: wrap; gap: 0.35rem 0.6rem; align-items: center; margin-top: 0.15rem; }
-.aufgabe.ueberfaellig { border-left: 4px solid var(--gefahr); }
-.aufgabe.heute { border-left: 4px solid var(--akzent); }
+.aufgabe.ueberfaellig { box-shadow: inset 4px 0 0 var(--gefahr), var(--schatten); }
+.aufgabe.heute { box-shadow: inset 4px 0 0 var(--akzent), var(--schatten); }
 .aufgabe.erledigt { opacity: 0.6; }
 .aufgabe.erledigt .titel { text-decoration: line-through; }
 .warn { color: var(--gefahr); font-weight: 600; }

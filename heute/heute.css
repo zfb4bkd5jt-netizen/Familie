@@ -1,20 +1,20 @@
 /* Heute-Ansicht auf der Startseite */
-.heute-karte { border-left: 4px solid var(--akzent); }
-.h-titel { display: flex; align-items: baseline; justify-content: space-between; gap: 0.5rem; margin: 0 0 0.4rem; color: var(--text); text-transform: none; letter-spacing: 0; font-size: 1.15rem; }
-.h-titel span { font-size: 0.9rem; font-weight: 400; color: var(--text-leise); }
+.heute-karte { }
+.h-titel { display: flex; align-items: baseline; justify-content: space-between; gap: 0.5rem; margin: 0 0 0.3rem; color: var(--text); text-transform: none; letter-spacing: -0.02em; font-size: 1.2rem; font-weight: 720; }
+.h-titel span { font-size: 0.8rem; font-weight: 600; letter-spacing: 0; color: var(--akzent); background: var(--akzent-weich); padding: 0.2rem 0.6rem; border-radius: 999px; white-space: nowrap; }
 .h-liste { list-style: none; margin: 0; padding: 0; }
-.h-zeile { display: flex; gap: 0.6rem; align-items: center; padding: 0.45rem 0; border-top: 1px solid var(--rand); min-height: 2.6rem; }
+.h-zeile { display: flex; gap: 0.6rem; align-items: center; padding: 0.45rem 0; border-top: 1px solid var(--linie); min-height: 2.6rem; }
 .h-zeile:first-child { border-top: 0; }
-.h-symbol { flex: none; width: 2.9rem; text-align: center; font-size: 1.1rem; }
+.h-symbol { flex: none; min-width: 2.2rem; height: 2.2rem; padding: 0 0.3rem; display: grid; place-items: center; border-radius: 11px; background: var(--linie); font-size: 1rem; }
 .h-zeit { font-size: 0.85rem; color: var(--text-leise); font-variant-numeric: tabular-nums; }
 .h-was { flex: 1; min-width: 0; display: flex; flex-wrap: wrap; align-items: center; gap: 0.2rem 0.5rem; overflow-wrap: anywhere; }
-.h-was a { color: inherit; }
+.h-was a { color: inherit; text-decoration: none; font-weight: 550; }
 .h-kal { font-size: 0.78rem; color: var(--text-leise); }
 .h-punkt { display: inline-block; width: 0.6rem; height: 0.6rem; border-radius: 50%; margin-right: 0.25rem; }
 .h-ueber { background: var(--gefahr); color: #fff; }
 .h-haken {
   margin-left: auto; flex: none; width: 2.2rem; height: 2.2rem; border-radius: 50%;
-  border: 2px solid var(--rand); background: transparent; color: var(--text-leise); font: inherit; font-weight: 700; cursor: pointer;
+  border: 2px solid color-mix(in srgb, var(--text-leise) 45%, transparent); background: transparent; color: var(--text-leise); font: inherit; font-weight: 700; cursor: pointer;
 }
 .h-haken:active { background: var(--ok); border-color: var(--ok); color: #fff; }
 .hinweis-zeile .h-was { font-weight: 600; }
@@ -23,11 +23,11 @@
 .essen.leer a { color: var(--text-leise); }
 .h-ruhig { margin: 0.2rem 0 0.4rem; color: var(--text-leise); }
 .h-fuss { margin: 0.5rem 0 0; font-size: 0.85rem; color: var(--text-leise); }
-.h-link { border: 0; background: none; padding: 0; font: inherit; color: var(--akzent); text-decoration: underline; cursor: pointer; }
+.h-link { border: 0; background: none; padding: 0; font: inherit; color: var(--akzent); text-decoration: none; font-weight: 600; cursor: pointer; }
 .h-tausch {
   margin-left: auto; flex: none; display: inline-flex; align-items: center; gap: 0.3rem; min-height: 2.2rem; padding: 0.2rem 0.7rem;
-  border: 1px solid var(--rand); border-radius: 999px; background: transparent; color: var(--text); font: inherit; font-weight: 600; cursor: pointer;
+  border: 0; border-radius: 999px; background: var(--linie); color: var(--text); font: inherit; font-size: 0.9rem; font-weight: 600; cursor: pointer;
 }
-.h-tausch.getauscht { border-color: var(--akzent); box-shadow: inset 0 0 0 1px var(--akzent); }
+.h-tausch.getauscht { background: var(--akzent-weich); box-shadow: inset 0 0 0 1.5px var(--akzent); }
 .h-tausch:active { background: var(--akzent); color: var(--akzent-text); }
 .h-pfeil { color: var(--text-leise); font-weight: 400; }
