@@ -14,13 +14,13 @@ function dateiZu(eintrag) {
   return path.join(wurzel, eintrag.endsWith("/") || eintrag === "./" ? path.join(eintrag, "index.html") : eintrag);
 }
 
-/* Alle Dateien, die die App braucht: Seiten, Scripts, Styles (ohne Tests, Anleitung und Server-Teile). */
+/* Alle Dateien, die die App braucht: Seiten, Scripts, Styles (ohne Tests, Anleitung und Teile für GitHub Actions). */
 function appDateien(ordner, rel) {
   let liste = [];
   for (const name of fs.readdirSync(ordner)) {
     const voll = path.join(ordner, name), r = rel ? rel + "/" + name : name;
     if (fs.statSync(voll).isDirectory()) {
-      if (["anleitung", "tests", "node_modules", "vendor", "icons"].includes(name) || name.startsWith(".")) continue;
+      if (["anleitung", "tests", "sicherung", "node_modules", "vendor", "icons"].includes(name) || name.startsWith(".")) continue;
       liste = liste.concat(appDateien(voll, r));
     } else if (/\.(html|js|css)$/.test(name) && !/\.test\.js$/.test(name) && r !== "push/senden.js" && r !== "sw.js") {
       liste.push(r);
