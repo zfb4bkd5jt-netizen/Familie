@@ -13,7 +13,7 @@
  */
 "use strict";
 
-var CACHE = "familie-app-v2";
+var CACHE = "familie-app-v3";
 var NETZ_WARTEN = 2500;
 var DATEIEN = [
   "./",
@@ -28,7 +28,7 @@ var DATEIEN = [
   "essen/", "essen/logik.js", "essen/rezepte.js", "essen/essen.js", "essen/essen.css", "essen/siri.html",
   "kalender/", "kalender/google.js", "kalender/kalender.js", "kalender/kalender.css", "kalender/skript.html",
   "bringen/", "bringen/logik.js", "bringen/bringen-daten.js", "bringen/bringen.js", "bringen/bringen.css",
-  "kinder/", "kinder/logik.js", "kinder/kinder.js", "kinder/kinder.css",
+  "kinder/", "kinder/logik.js", "kinder/stundenplan.js", "kinder/kinder.js", "kinder/kinder.css",
   "vorrat/", "vorrat/logik.js", "vorrat/vorrat.js", "vorrat/vorrat.css",
   "geburtstage/", "geburtstage/geburtstage-daten.js", "geburtstage/geburtstage.js", "geburtstage/geburtstage.css",
   "gemeinsam/schnell.js", "gemeinsam/sicherung.js",
