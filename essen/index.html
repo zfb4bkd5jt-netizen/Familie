@@ -54,6 +54,7 @@
       <div class="aktionen">
         <button class="knopf" id="teilen">Liste teilen</button>
         <button class="knopf zweit" id="erledigte-ausblenden">Erledigte ausblenden</button>
+        <button class="knopf zweit" id="gaenge-sortieren">Gänge sortieren</button>
       </div>
       <p class="siri-link"><a href="siri.html">🎙 Per Siri auf die Liste: Kurzbefehl einrichten</a></p>
     </section>
@@ -94,9 +95,24 @@
   <dialog id="liste-dialog">
     <form method="dialog">
       <h2 id="liste-dialog-titel">Verschieben nach</h2>
+      <h3>Liste</h3>
       <div id="liste-auswahl" class="liste-auswahl"></div>
-      <p class="leise">Die App merkt sich das. Beim nächsten Mal landet der Artikel gleich auf dieser Liste.</p>
+      <h3>Gang im Laden</h3>
+      <div id="gang-auswahl" class="liste-auswahl"></div>
+      <p class="leise">Die App merkt sich das. Beim nächsten Mal landet der Artikel gleich dort.</p>
       <div class="aktionen"><button class="knopf zweit" value="">Abbrechen</button></div>
+    </form>
+  </dialog>
+
+  <dialog id="gaenge-dialog">
+    <form method="dialog">
+      <h2>Gänge sortieren</h2>
+      <p class="leise">So, wie ihr durch euren LIDL lauft: oben ist der Eingang, unten die Kasse. Gilt für alle Handys.</p>
+      <ol id="gaenge-liste" class="gaenge-liste"></ol>
+      <div class="aktionen">
+        <button class="knopf" value="fertig">Fertig</button>
+        <button class="knopf zweit" type="button" id="gaenge-standard">LIDL-Standard</button>
+      </div>
     </form>
   </dialog>
 

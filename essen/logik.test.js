@@ -154,3 +154,48 @@ test('Freitext im Plan erzeugt keine Einkaufsartikel', () => {
   const v = L.vorschlagen(['x'], [wert], g, () => 0);
   assert.equal(v.x, 'a');
 });
+
+test('LIDL-Gänge: Artikel landen im passenden Gang', () => {
+  const g = n => L.gangRaten(n, L.kategorieRaten(n));
+  assert.equal(g('Bananen'), 'obst');
+  assert.equal(g('Brötchen'), 'brot');
+  assert.equal(g('Milch'), 'molkerei');
+  assert.equal(g('Gouda (gerieben)'), 'molkerei');
+  assert.equal(g('Salami'), 'fleisch');
+  assert.equal(g('gekochter Schinken'), 'fleisch');
+  assert.equal(g('Hackfleisch'), 'fleisch');
+  assert.equal(g('Kaffee'), 'fruehstueck');
+  assert.equal(g('Haferflocken'), 'fruehstueck');
+  assert.equal(g('Spaghetti'), 'trocken');
+  assert.equal(g('passierte Tomaten'), 'trocken');
+  assert.equal(g('Gewürzgurken'), 'trocken');
+  assert.equal(g('Frühstücksfleisch'), 'trocken');
+  assert.equal(g('Mehl'), 'backen');
+  assert.equal(g('Olivenöl'), 'backen');
+  assert.equal(g('Paprikapulver'), 'backen');
+  assert.equal(g('Tortillachips'), 'suess');
+  assert.equal(g('Mineralwasser'), 'getraenke');
+  assert.equal(g('Zahnpasta'), 'drogerie');
+  assert.equal(g('Spülmaschinentabs'), 'drogerie');
+  assert.equal(g('TK-Erbsen'), 'tiefkuehl');
+  assert.equal(g('Paprika'), 'obst');
+  assert.equal(g('Irgendwas'), 'sonstiges');
+});
+
+test('LIDL-Gänge: Gelerntes geht vor, Reihenfolge anpassbar', () => {
+  assert.equal(L.gangRaten('Hefe', 'Vorrat', { [L.namensSchluessel('Hefe')]: 'molkerei' }), 'molkerei');
+  assert.equal(L.gangRaten('Hefe', 'Vorrat', { hefe: 'quatsch' }), 'backen');
+  const standard = L.gangReihenfolge();
+  assert.equal(standard[0], 'obst');
+  assert.equal(standard.length, L.GAENGE.length);
+  // Eigene Reihenfolge, unbekannte/doppelte ids fliegen raus, fehlende kommen an ihre Stelle.
+  const eigene = L.gangReihenfolge(['obst', 'tiefkuehl', 'obst', 'gibtsnicht', 'brot']);
+  assert.equal(eigene.length, L.GAENGE.length);
+  assert.deepEqual(eigene.slice(0, 2), ['obst', 'tiefkuehl']);
+  assert.ok(eigene.indexOf('brot') > 1);
+  assert.ok(eigene.indexOf('molkerei') > eigene.indexOf('brot'));
+  const posten = [{ name: 'Milch', gang: 'molkerei' }, { name: 'Erbsen', gang: 'tiefkuehl' }, { name: 'Apfel', gang: 'obst' }];
+  assert.deepEqual(L.nachGaengen(posten).map(p => p.name), ['Apfel', 'Milch', 'Erbsen']);
+  assert.deepEqual(L.nachGaengen(posten, ['tiefkuehl', 'obst', 'molkerei']).map(p => p.name), ['Erbsen', 'Apfel', 'Milch']);
+  assert.match(L.listeAlsText('T', L.nachGaengen(posten)), /Milch, Käse & Eier:\n- Milch/);
+});

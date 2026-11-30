@@ -105,6 +105,9 @@
   function einkaufUmstellen() {
     let geaendert = false;
     daten.zuordnung = daten.zuordnung || {};
+    // Gänge im Laden: gelernte Zuordnung pro Artikel und eigene Reihenfolge (leer = LIDL-Standard).
+    if (!daten.gaenge) { daten.gaenge = { zuordnung: {}, reihenfolge: [] }; geaendert = true; }
+    daten.gaenge.zuordnung = daten.gaenge.zuordnung || {};
     for (const [k, alt] of Object.entries(daten.einkauf || {})) {
       const m = /^(\d{4})-W(\d\d)$/.exec(k);
       if (!m) continue;
@@ -265,11 +268,11 @@
 
   function postenDerWoche() {
     return L.einkaufMitUebertrag(wochenBis(woche()), eigenePosten, k => (daten.einkauf[k] || {}).abgehakt)
-      .map(p => ({ ...p, liste: listeVon(p) }));
+      .map(p => ({ ...p, liste: listeVon(p), gang: L.gangRaten(p.name, p.kategorie, daten.gaenge.zuordnung) }));
   }
 
-  const sortieren = liste => liste.sort((a, b) =>
-    L.KATEGORIEN.indexOf(a.kategorie) - L.KATEGORIEN.indexOf(b.kategorie) || a.name.localeCompare(b.name, 'de'));
+  // Sortiert nach Gang im Laden (Weg vom Eingang zur Kasse), im Gang nach Name.
+  const sortieren = liste => L.nachGaengen(liste, daten.gaenge.reihenfolge);
 
   function zeigeEinkauf() {
     const t = tage();
@@ -294,14 +297,14 @@
     const gruppen = new Map();
     for (const p of posten) {
       if (erledigteAusblenden && ew.abgehakt[p.pid]) continue;
-      if (!gruppen.has(p.kategorie)) gruppen.set(p.kategorie, []);
-      gruppen.get(p.kategorie).push(p);
+      if (!gruppen.has(p.gang)) gruppen.set(p.gang, []);
+      gruppen.get(p.gang).push(p);
     }
     const offen = posten.filter(p => !ew.abgehakt[p.pid]).length;
     $('#einkaufsliste').replaceChildren(
       el('p', { class: 'leise zaehler', text: `${offen} von ${posten.length} offen` }),
-      ...[...gruppen].map(([kat, liste]) => el('div', { class: 'karte gruppe' },
-        el('h3', { text: kat }),
+      ...[...gruppen].map(([gang, liste]) => el('div', { class: 'karte gruppe' },
+        el('h3', { text: L.gangName(gang) }),
         liste.map(p => {
           const herkunft = p.herkunft !== woche() ? 'noch offen vom Einkauf ' + fmtTag(new Date(p.herkunft + 'T00:00')) : '';
           const info = [herkunft, p.gerichte.join(', ')].filter(Boolean).join(' · ');
@@ -313,7 +316,7 @@
             el('span', { class: 'postentext' },
               el('span', { text: L.zutatSchreiben(p) }),
               info ? el('small', { class: 'leise', text: info }) : null),
-            el('button', { class: 'verschieben', 'aria-label': 'Auf andere Liste verschieben', text: '⇄', onclick: e => { e.preventDefault(); verschiebenFragen(p); } }),
+            el('button', { class: 'verschieben', 'aria-label': 'Andere Liste oder anderer Gang', text: '⇄', onclick: e => { e.preventDefault(); verschiebenFragen(p); } }),
             p.extra && !herkunft ? el('button', { class: 'entfernen', 'aria-label': 'Entfernen', text: '×', onclick: e => {
               e.preventDefault();
               ew.extra = ew.extra.filter(x => x.schluessel !== p.schluessel);
@@ -331,16 +334,30 @@
   let zuVerschieben = null;
   function verschiebenFragen(p) {
     zuVerschieben = p;
-    $('#liste-dialog-titel').textContent = `„${p.name}“ verschieben nach`;
+    $('#liste-dialog-titel').textContent = `„${p.name}“`;
     $('#liste-auswahl').replaceChildren(...LISTEN.map(([id, name]) => el('button', {
-      class: 'knopf' + (id === p.liste ? '' : ' zweit'), value: id, text: name
+      class: 'knopf' + (id === p.liste ? '' : ' zweit'), value: 'liste:' + id, text: name
+    })));
+    $('#gang-auswahl').replaceChildren(...L.gangReihenfolge(daten.gaenge.reihenfolge).map(id => el('button', {
+      class: 'knopf' + (id === p.gang ? '' : ' zweit'), value: 'gang:' + id, text: L.gangName(id)
     })));
     $('#liste-dialog').returnValue = '';
     $('#liste-dialog').showModal();
   }
   $('#liste-dialog').addEventListener('close', () => {
-    const ziel = $('#liste-dialog').returnValue, p = zuVerschieben;
+    const wahl = $('#liste-dialog').returnValue, p = zuVerschieben;
     zuVerschieben = null;
+    if (p && wahl.startsWith('gang:')) {
+      const gang = wahl.slice(5), k = L.namensSchluessel(p.name);
+      if (gang === p.gang) return;
+      // Nur merken, was vom Vorschlag abweicht; zurück auf den Vorschlag = Zuordnung löschen.
+      delete daten.gaenge.zuordnung[k];
+      if (L.gangRaten(p.name, p.kategorie, {}) !== gang) daten.gaenge.zuordnung[k] = gang;
+      speichern(); zeigeEinkauf();
+      hinweis(`Steht jetzt bei ${L.gangName(gang)}`);
+      return;
+    }
+    const ziel = wahl.startsWith('liste:') ? wahl.slice(6) : '';
     if (!p || !LISTEN.some(([id]) => id === ziel) || ziel === p.liste) return;
     if (ziel === STANDARDLISTE) delete daten.zuordnung[L.namensSchluessel(p.name)];
     else daten.zuordnung[L.namensSchluessel(p.name)] = ziel;
@@ -360,6 +377,27 @@
     einkaufWoche().extra.push({ id, ...z, schluessel: 'extra|' + id, liste: aktuelleListe });
     $('#extra-eingabe').value = '';
     speichern(); zeigeEinkauf();
+  });
+
+  // Reihenfolge der Gänge an die eigene Filiale anpassen
+  function zeigeGaenge() {
+    const r = L.gangReihenfolge(daten.gaenge.reihenfolge);
+    const tauschen = (i, j) => {
+      [r[i], r[j]] = [r[j], r[i]];
+      daten.gaenge.reihenfolge = r.slice();
+      speichern(); zeigeGaenge(); zeigeEinkauf();
+    };
+    $('#gaenge-liste').replaceChildren(...r.map((id, i) => el('li', { class: 'gang-zeile' },
+      el('span', { class: 'gang-nr', text: String(i + 1) }),
+      el('span', { class: 'gang-name', text: L.gangName(id) }),
+      el('button', { type: 'button', class: 'gang-pfeil', 'aria-label': L.gangName(id) + ' nach oben', disabled: i === 0, text: '↑', onclick: () => tauschen(i, i - 1) }),
+      el('button', { type: 'button', class: 'gang-pfeil', 'aria-label': L.gangName(id) + ' nach unten', disabled: i === r.length - 1, text: '↓', onclick: () => tauschen(i, i + 1) })
+    )));
+  }
+  $('#gaenge-sortieren').addEventListener('click', () => { zeigeGaenge(); $('#gaenge-dialog').showModal(); });
+  $('#gaenge-standard').addEventListener('click', () => {
+    daten.gaenge.reihenfolge = [];
+    speichern(); zeigeGaenge(); zeigeEinkauf();
   });
 
   $('#erledigte-ausblenden').addEventListener('click', e => {

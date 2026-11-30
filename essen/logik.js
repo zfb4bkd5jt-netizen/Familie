@@ -46,6 +46,75 @@
     return 'Sonstiges';
   }
 
+  // Gänge im Laden (LIDL-Filiale): Reihenfolge = typischer Weg vom Eingang zur Kasse.
+  // Die Familie kann die Reihenfolge in der App ändern (daten.gaenge.reihenfolge).
+  const GAENGE = [
+    ['obst', 'Obst & Gemüse'],
+    ['brot', 'Brot & Backwaren'],
+    ['molkerei', 'Milch, Käse & Eier'],
+    ['fleisch', 'Fleisch, Wurst & Fisch'],
+    ['fruehstueck', 'Frühstück, Kaffee & Tee'],
+    ['trocken', 'Nudeln, Reis & Konserven'],
+    ['backen', 'Backen, Öl & Gewürze'],
+    ['suess', 'Süßes & Knabbern'],
+    ['getraenke', 'Getränke'],
+    ['drogerie', 'Drogerie & Haushalt'],
+    ['tiefkuehl', 'Tiefkühl'],
+    ['sonstiges', 'Sonstiges']
+  ];
+  const GANG_IDS = GAENGE.map(([id]) => id);
+  // Stichworte für die feinere Einteilung. Was hier nicht passt, folgt der Abteilung (KATEGORIEN).
+  const GANG_STICHWORTE = {
+    trocken: ['gewürzgurken', 'sauerkraut', 'currysauce', 'hollandaise', 'salsasauce', 'frühstücksfleisch'],
+    fleisch: ['salami', 'bacon', 'baconwürfel', 'schinken', 'katenschinken', 'speck', 'aufschnitt', 'fleischwurst', 'leberwurst', 'mortadella', 'wiener', 'bratwurst', 'frikadellen'],
+    fruehstueck: ['kaffee', 'kaffeebohnen', 'espresso', 'tee', 'grüntee', 'hojicha', 'kakao', 'müsli', 'cornflakes', 'haferflocken', 'honig', 'marmelade', 'konfitüre', 'nutella', 'nussnougatcreme', 'erdnussbutter'],
+    backen: ['mehl', 'vollkornmehl', 'zucker', 'rohrzucker', 'puderzucker', 'vanillezucker', 'backpulver', 'hefe', 'speisestärke', 'öl', 'olivenöl', 'rapsöl', 'sonnenblumenöl', 'sesamöl', 'essig', 'balsamico', 'salz', 'meersalz', 'pfeffer', 'cayennepfeffer', 'gewürz', 'pizzagewürz', 'würzmischung', 'paprikapulver', 'chilipulver', 'chiliflocken', 'knoblauchpulver', 'zwiebelpulver', 'nelkenpulver', 'kurkuma', 'kreuzkümmel', 'kümmel', 'zimt', 'muskat', 'majoran', 'oregano', 'thymian', 'curry', 'gemahlener', 'italienische', 'brühe', 'gemüsebrühe', 'instantbrühe', 'senf', 'ketchup', 'tomatenketchup', 'mayonnaise', 'miracle', 'miracel', 'remoulade', 'sojasauce', 'mirin'],
+    suess: ['chips', 'tortillachips', 'schokolade', 'kekse', 'gummibärchen', 'süßigkeiten', 'salzstangen', 'popcorn', 'nüsse', 'erdnüsse'],
+    drogerie: ['zahnpasta', 'zahnbürste', 'duschgel', 'shampoo', 'spülung', 'deo', 'seife', 'feuchttücher', 'wattepads', 'taschentücher', 'toilettenpapier', 'klopapier', 'küchenrolle', 'spülmittel', 'spülmaschinentabs', 'waschmittel', 'weichspüler', 'müllbeutel', 'frischhaltefolie', 'alufolie', 'backpapier', 'schwämme', 'schwamm', 'windeln', 'batterien', 'pflaster', 'creme', 'sonnencreme', 'putzmittel', 'reiniger']
+  };
+  // Ohne Stichwort: Abteilung → Gang
+  const GANG_AUS_KATEGORIE = {
+    'Obst & Gemüse': 'obst', 'Brot & Backwaren': 'brot', 'Kühlregal': 'molkerei', 'Fleisch & Fisch': 'fleisch',
+    'Vorrat': 'trocken', 'Tiefkühl': 'tiefkuehl', 'Getränke': 'getraenke', 'Sonstiges': 'sonstiges'
+  };
+
+  // Gang für einen Artikel. Gelernte Zuordnung (gelernt[namensSchluessel]) geht vor.
+  function gangRaten(name, kategorie, gelernt) {
+    const fest = gelernt && gelernt[namensSchluessel(name)];
+    if (fest && GANG_IDS.includes(fest)) return fest;
+    const kat = kategorie || kategorieRaten(name);
+    const teile = normalisiere(name).replace(/\(.*?\)/g, ' ').split(/[\s,\-+/]+/).filter(Boolean);
+    if (kat === 'Tiefkühl' || teile.includes('tk')) return 'tiefkuehl';
+    if (kat !== 'Obst & Gemüse') {
+      const passt = w => teile.some(t => t === w || (w.length > 3 && (t.startsWith(w) || t.endsWith(w))));
+      // Fleisch/Wurst nur aus dem Kühlregal holen, sonst wird "Frühstücksfleisch" (Dose) zur Wursttheke.
+      for (const gang of ['trocken', 'drogerie', 'suess', 'fruehstueck', 'backen', 'fleisch']) {
+        if (gang === 'fleisch' && kat !== 'Kühlregal') continue;
+        if ((gang === 'backen' || gang === 'suess') && (kat === 'Kühlregal' || kat === 'Getränke')) continue;
+        if (GANG_STICHWORTE[gang].some(passt)) return gang;
+      }
+    }
+    return GANG_AUS_KATEGORIE[kat] || 'sonstiges';
+  }
+
+  // Eigene Reihenfolge der Familie; fehlende (neue) Gänge kommen an ihre Standardstelle.
+  function gangReihenfolge(eigene) {
+    const liste = (Array.isArray(eigene) ? eigene : []).filter((id, i, a) => GANG_IDS.includes(id) && a.indexOf(id) === i);
+    GANG_IDS.forEach((id, i) => {
+      if (liste.includes(id)) return;
+      const vorher = GANG_IDS.slice(0, i).reverse().find(v => liste.includes(v));
+      liste.splice(vorher ? liste.indexOf(vorher) + 1 : 0, 0, id);
+    });
+    return liste;
+  }
+  const gangName = id => (GAENGE.find(([i]) => i === id) || [, id])[1];
+
+  // Posten (mit .gang) nach Gang-Reihenfolge, dann Name sortieren.
+  function nachGaengen(posten, reihenfolge) {
+    const r = gangReihenfolge(reihenfolge);
+    return posten.slice().sort((a, b) => r.indexOf(a.gang) - r.indexOf(b.gang) || a.name.localeCompare(b.name, 'de'));
+  }
+
   // "500 g Nudeln" → {menge: 500, einheit: 'g', name: 'Nudeln'}
   // "2 Zwiebeln" → {menge: 2, einheit: '', name: 'Zwiebeln'}; "Salz" → {menge: null, ...}
   function zutatLesen(zeile) {
@@ -170,7 +239,8 @@
     const zeilen = [titel];
     let kat = null;
     for (const p of posten) {
-      if (p.kategorie !== kat) { kat = p.kategorie; zeilen.push('', kat + ':'); }
+      const gruppe = p.gang ? gangName(p.gang) : p.kategorie;
+      if (gruppe !== kat) { kat = gruppe; zeilen.push('', kat + ':'); }
       zeilen.push('- ' + zutatSchreiben(p));
     }
     return zeilen.join('\n');
@@ -245,7 +315,7 @@
   }
 
   const EINKAUFSLISTEN = [['lidl', 'LIDL'], ['dm', 'DM'], ['heimweg', 'Heimweg'], ['ikea', 'IKEA'], ['baumarkt', 'Baumarkt'], ['apotheke', 'Apotheke']];
-  const api = { FREITEXT, freitext, alsFreitext, textAufListe, EINKAUFSLISTEN, KATEGORIEN, istGrundvorrat, kategorieRaten, zutatLesen, zutatSchreiben, isoDatum, wochenStart, wochenTage, isoWoche, einkaufslisteBilden, einkaufMitUebertrag, namensSchluessel, eingangLesen, listeAlsText, vorschlagen, normalisiere };
+  const api = { GAENGE, gangRaten, gangReihenfolge, gangName, nachGaengen, FREITEXT, freitext, alsFreitext, textAufListe, EINKAUFSLISTEN, KATEGORIEN, istGrundvorrat, kategorieRaten, zutatLesen, zutatSchreiben, isoDatum, wochenStart, wochenTage, isoWoche, einkaufslisteBilden, einkaufMitUebertrag, namensSchluessel, eingangLesen, listeAlsText, vorschlagen, normalisiere };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   global.EssenLogik = api;
 })(typeof window !== 'undefined' ? window : globalThis);
