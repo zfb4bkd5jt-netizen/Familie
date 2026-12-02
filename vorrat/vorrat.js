@@ -65,10 +65,10 @@
   function umschalten(a) {
     const essen = essenLaden();
     if (V.zustand(essen, a).zustand === 'offen') {
-      V.vonDerListe(essen, a);
+      V.vonDerListe(essen, a, Familie.ich());
       hinweis(`${a.name} wieder von der Liste genommen`);
     } else {
-      const liste = V.aufDieListe(essen, a);
+      const liste = V.aufDieListe(essen, a, new Date(), Familie.ich());
       hinweis(`${a.name} steht auf ${listenName(liste)}`);
     }
     Familie.speichern(ESSEN, essen);
@@ -123,7 +123,7 @@
       if (!a) vorrat.artikel.push(ziel);
     } else if (wert === 'loeschen' && a) {
       if (!confirm(`„${a.name}“ aus dem Vorrat löschen?`)) return;
-      V.vonDerListe(essen, a);
+      V.vonDerListe(essen, a, Familie.ich());
       vorrat.artikel = vorrat.artikel.filter(x => x.id !== a.id);
     } else return;
     Familie.speichern(ESSEN, essen);

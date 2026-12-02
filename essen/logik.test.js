@@ -199,3 +199,34 @@ test('LIDL-Gänge: Gelerntes geht vor, Reihenfolge anpassbar', () => {
   assert.deepEqual(L.nachGaengen(posten, ['tiefkuehl', 'obst', 'molkerei']).map(p => p.name), ['Erbsen', 'Apfel', 'Milch']);
   assert.match(L.listeAlsText('T', L.nachGaengen(posten)), /Milch, Käse & Eier:\n- Milch/);
 });
+
+test('Verlauf: Einträge mit wer, Text und Tagesgruppen', () => {
+  const d = { einkauf: {} };
+  L.verlaufEintragen(d, '2026-11-27', { art: 'dazu', artikel: 'Milch', liste: 'lidl', wer: 'Maike' }, new Date('2026-11-27T08:00:00'));
+  L.verlaufEintragen(d, '2026-11-27', { art: 'abgehakt', artikel: 'Milch', liste: 'lidl', wer: 'Matthias' }, new Date('2026-11-28T10:00:00'));
+  const v = d.einkauf['2026-11-27'].verlauf;
+  assert.equal(v.length, 2);
+  assert.ok(v[0].id && v[0].id !== v[1].id);
+  const name = id => ({ lidl: 'LIDL', dm: 'DM' })[id];
+  assert.equal(L.verlaufText(v[0], name), 'Maike hat „Milch“ auf LIDL gesetzt');
+  assert.equal(L.verlaufText(v[1], name), 'Matthias hat „Milch“ abgehakt');
+  assert.equal(L.verlaufText({ art: 'entfernt', artikel: 'Zahnpasta', liste: 'dm', wer: 'Maike' }, name), 'Maike hat „Zahnpasta“ von DM genommen');
+  assert.match(L.verlaufText({ art: 'geplant', artikel: 'Chili', tag: 'Fr 4.12.', wer: 'Matthias' }), /Chili“ für Fr 4.12. geplant/);
+  const tage = L.verlaufNachTagen(v);
+  assert.deepEqual(tage.map(([t]) => t), ['2026-11-28', '2026-11-27']); // neueste zuerst
+});
+
+test('Verlauf: höchstens 300 Einträge pro Woche', () => {
+  const d = {};
+  for (let i = 0; i < 305; i++) L.verlaufEintragen(d, 'k', { art: 'dazu', artikel: 'A' + i, wer: 'X' });
+  assert.equal(d.einkauf.k.verlauf.length, 300);
+  assert.equal(d.einkauf.k.verlauf[0].artikel, 'A5');
+});
+
+test('Verlauf: Schnell-Plus/Siri merkt, wer etwas auf die Liste setzt', () => {
+  const d = { einkauf: {}, zuordnung: {} };
+  const jetzt = new Date('2026-12-02T07:00:00');
+  L.textAufListe(d, 'Milch und Butter', { idBasis: 'plus-1', jetzt, wochenbeginn: 5, standard: 'lidl', listenIds: ['lidl', 'dm'], wer: 'Maike' });
+  const v = d.einkauf['2026-11-27'].verlauf;
+  assert.deepEqual(v.map(x => [x.wer, x.art, x.artikel, x.liste]), [['Maike', 'dazu', 'Milch', 'lidl'], ['Maike', 'dazu', 'Butter', 'lidl']]);
+});

@@ -89,3 +89,16 @@ test('Der Einkauf im Essensplan zeigt den Artikel auf der richtigen Liste', () =
   assert.equal(posten[0].pid, 'extra|' + a.knapp.id);
   assert.equal(L.zutatSchreiben(posten[0]), 'Duschgel');
 });
+
+test('Verlauf: Vorrat merkt, wer etwas auf die Liste setzt oder runternimmt', () => {
+  const essen = { einkauf: {} };
+  const a = { id: 'v-milch', name: 'Milch' };
+  V.aufDieListe(essen, a, fr, 'Maike');
+  V.vonDerListe(essen, a, 'Matthias');
+  const v = essen.einkauf['2026-11-27'].verlauf;
+  assert.deepEqual(v.map(x => [x.art, x.artikel, x.wer]), [['dazu', 'Milch', 'Maike (Vorrat)'], ['entfernt', 'Milch', 'Matthias (Vorrat)']]);
+  // ohne wer (ältere Aufrufe) kein Verlauf
+  const e2 = { einkauf: {} };
+  V.aufDieListe(e2, { id: 'v-x', name: 'X' }, fr);
+  assert.equal(e2.einkauf['2026-11-27'].verlauf, undefined);
+});
