@@ -71,7 +71,7 @@
     if (art === "einkauf") {
       var daten = Familie.laden(ESSEN_KEY, null) || { version: 1, gerichte: [], plan: {}, einkauf: {} };
       var namen = L.textAufListe(daten, text, {
-        idBasis: "plus-" + Familie.id(), wochenbeginn: WOCHENBEGINN, standard: STANDARDLISTE, liste: liste,
+        idBasis: "plus-" + Familie.id(), wer: Familie.ich(), wochenbeginn: WOCHENBEGINN, standard: STANDARDLISTE, liste: liste,
         listenIds: L.EINKAUFSLISTEN.map(function (x) { return x[0]; })
       });
       if (!namen.length) { $("s-text").focus(); return; }

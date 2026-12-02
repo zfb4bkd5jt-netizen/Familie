@@ -309,13 +309,55 @@
       const fest = o.liste || liste;
       const ziel = (fest && fest !== o.standard ? fest : null) || daten.zuordnung[namensSchluessel(z.name)] || o.standard;
       e.extra.push({ id, ...z, schluessel: 'extra|' + id, liste: ziel });
+      verlaufEintragen(daten, k0, { art: 'dazu', artikel: z.name, liste: ziel, wer: o.wer || 'Unbekannt' }, o.jetzt || new Date());
       namen.push(z.name);
     });
     return namen;
   }
 
+  // ---------- Verlauf: wer hat was auf die Liste gesetzt oder runtergenommen ----------
+  // Pro Einkaufswoche: daten.einkauf[k].verlauf = [{id, zeit, art, artikel, liste?, tag?, wer}].
+  // Einträge haben ids, damit der Abgleich Einträge von zwei Handys zusammenführt.
+  const VERLAUF_MAX = 300;
+  function verlaufEintragen(daten, k, eintrag, jetzt = new Date()) {
+    daten.einkauf = daten.einkauf || {};
+    const e = daten.einkauf[k] || (daten.einkauf[k] = { abgehakt: {}, extra: [] });
+    e.verlauf = Array.isArray(e.verlauf) ? e.verlauf : [];
+    const v = { id: 'v' + jetzt.getTime().toString(36) + Math.random().toString(36).slice(2, 6), zeit: jetzt.toISOString(), wer: 'Unbekannt', ...eintrag };
+    e.verlauf.push(v);
+    if (e.verlauf.length > VERLAUF_MAX) e.verlauf.splice(0, e.verlauf.length - VERLAUF_MAX);
+    return v;
+  }
+
+  // Satz für die Anzeige. listenName(id) → "LIDL"
+  function verlaufText(v, listenName = id => id) {
+    const a = '„' + v.artikel + '“', l = v.liste ? listenName(v.liste) : '';
+    switch (v.art) {
+      case 'dazu': return `${v.wer} hat ${a} auf ${l || 'die Liste'} gesetzt`;
+      case 'abgehakt': return `${v.wer} hat ${a} abgehakt`;
+      case 'offen': return `${v.wer} hat ${a} wieder offen gesetzt`;
+      case 'entfernt': return `${v.wer} hat ${a} von ${l || 'der Liste'} genommen`;
+      case 'verschoben': return `${v.wer} hat ${a} nach ${l} verschoben`;
+      case 'geplant': return `${v.wer} hat ${a} für ${v.tag} geplant (Zutaten auf die Liste)`;
+      case 'ungeplant': return `${v.wer} hat ${a} am ${v.tag} aus dem Plan genommen (Zutaten von der Liste)`;
+      case 'geleert': return `${v.wer} hat den Wochenplan geleert (Zutaten von der Liste)`;
+      default: return `${v.wer}: ${a}`;
+    }
+  }
+
+  // Neueste zuerst, gruppiert nach Tag: [[ "2026-12-02", [v, …] ], …]
+  function verlaufNachTagen(verlauf) {
+    const tage = new Map();
+    for (const v of (verlauf || []).slice().sort((a, b) => b.zeit.localeCompare(a.zeit))) {
+      const t = isoDatum(new Date(v.zeit));
+      if (!tage.has(t)) tage.set(t, []);
+      tage.get(t).push(v);
+    }
+    return [...tage];
+  }
+
   const EINKAUFSLISTEN = [['lidl', 'LIDL'], ['dm', 'DM'], ['heimweg', 'Heimweg'], ['ikea', 'IKEA'], ['baumarkt', 'Baumarkt'], ['apotheke', 'Apotheke']];
-  const api = { GAENGE, gangRaten, gangReihenfolge, gangName, nachGaengen, FREITEXT, freitext, alsFreitext, textAufListe, EINKAUFSLISTEN, KATEGORIEN, istGrundvorrat, kategorieRaten, zutatLesen, zutatSchreiben, isoDatum, wochenStart, wochenTage, isoWoche, einkaufslisteBilden, einkaufMitUebertrag, namensSchluessel, eingangLesen, listeAlsText, vorschlagen, normalisiere };
+  const api = { verlaufEintragen, verlaufText, verlaufNachTagen, GAENGE, gangRaten, gangReihenfolge, gangName, nachGaengen, FREITEXT, freitext, alsFreitext, textAufListe, EINKAUFSLISTEN, KATEGORIEN, istGrundvorrat, kategorieRaten, zutatLesen, zutatSchreiben, isoDatum, wochenStart, wochenTage, isoWoche, einkaufslisteBilden, einkaufMitUebertrag, namensSchluessel, eingangLesen, listeAlsText, vorschlagen, normalisiere };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   global.EssenLogik = api;
 })(typeof window !== 'undefined' ? window : globalThis);

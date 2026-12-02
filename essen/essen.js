@@ -133,7 +133,9 @@
   const EINGANG = 'familie.eingang.';
   // Text wie „Milch und Butter“ oder „dm: Zahnpasta“ auf die Liste der laufenden Woche setzen.
   function textEintragen(text, idBasis) {
-    return L.textAufListe(daten, text, { idBasis: 'siri-' + idBasis, wochenbeginn: WOCHENBEGINN,
+    // Über den Abgleich-Eingang (Kurzbefehl/Uhr) weiß man nicht, wer gesprochen hat; per Link ist es dieses Handy.
+    const von = idBasis.startsWith('link-') ? wer() + ' (Siri)' : 'Siri';
+    return L.textAufListe(daten, text, { idBasis: 'siri-' + idBasis, wer: von, wochenbeginn: WOCHENBEGINN,
       listenIds: LISTEN.map(([id]) => id), standard: STANDARDLISTE });
   }
 
@@ -211,8 +213,18 @@
       el('button', { type: 'button', class: 'freitext-weg', title: 'Wieder Rezept wählen', 'aria-label': 'Eigenen Text entfernen', onmousedown: e => e.preventDefault(), onclick: e => { e.preventDefault(); zurueck(); } }, '×'));
   }
 
+  // Verlauf der Einkaufswoche, zu der ein Datum gehört (Fr–Do)
+  const wer = () => Familie.ich();
+  const merken = (k, eintrag) => L.verlaufEintragen(daten, k, { wer: wer(), ...eintrag });
+  const tagText = iso => { const d = new Date(iso + 'T00:00'); return TAGNAMEN[d.getDay()] + ' ' + fmt(d); };
+
   function setzePlan(iso, key, id) {
     const e = daten.plan[iso] || {};
+    // Nur Rezepte bringen Zutaten auf die Liste; Freitext ("Essen bei Oma") nicht.
+    const alt = e[key] && gericht(e[key]), neu = id && gericht(id);
+    const k = L.isoDatum(wocheVon(new Date(iso + 'T00:00')));
+    if (alt && alt !== neu) merken(k, { art: 'ungeplant', artikel: alt.name, tag: tagText(iso) });
+    if (neu && alt !== neu) merken(k, { art: 'geplant', artikel: neu.name, tag: tagText(iso) });
     if (id) e[key] = id; else delete e[key];
     if (Object.keys(e).length) daten.plan[iso] = e; else delete daten.plan[iso];
     speichern();
@@ -235,6 +247,7 @@
   $('#woche-leeren').addEventListener('click', () => {
     if (!confirm('Alle Gerichte dieser Woche entfernen?')) return;
     tage().forEach(d => delete daten.plan[L.isoDatum(d)]);
+    merken(woche(), { art: 'geleert', artikel: '' });
     speichern(); zeigeWoche();
   });
 
@@ -274,7 +287,25 @@
   // Sortiert nach Gang im Laden (Weg vom Eingang zur Kasse), im Gang nach Name.
   const sortieren = liste => L.nachGaengen(liste, daten.gaenge.reihenfolge);
 
+  // Verlauf dieser Einkaufswoche: wer hat was dazu getan, abgehakt oder runtergenommen
+  function zeigeVerlauf() {
+    const tage = L.verlaufNachTagen((daten.einkauf[woche()] || {}).verlauf);
+    const box = $('#verlauf');
+    const offen = box.open;
+    box.replaceChildren(
+      el('summary', {}, 'Verlauf dieser Woche', el('span', { class: 'leise', text: tage.length ? ` · ${tage.reduce((n, [, l]) => n + l.length, 0)}` : '' })),
+      ...(tage.length ? tage.map(([iso, liste]) => el('div', { class: 'verlauf-tag' },
+        el('h4', { text: iso === L.isoDatum(new Date()) ? 'Heute' : tagText(iso) }),
+        el('ul', {}, liste.map(v => el('li', { class: 'verlauf-' + v.art },
+          el('time', { text: new Date(v.zeit).toLocaleTimeString('de-DE', { hour: '2-digit', minute: '2-digit' }) }),
+          el('span', { text: L.verlaufText(v, listenName) })))))) :
+        [el('p', { class: 'leise', text: 'Noch nichts passiert. Ab jetzt steht hier, wer etwas auf die Liste setzt, abhakt oder runternimmt.' })])
+    );
+    box.open = offen;
+  }
+
   function zeigeEinkauf() {
+    zeigeVerlauf();
     const t = tage();
     $('#einkauf-titel').replaceChildren(el('div', { text: 'Einkauf ' + fmtTag(t[0]) }),
       el('small', { class: 'leise', text: `für ${fmtTag(t[0])} – ${fmtTag(t[6])}` }));
@@ -311,6 +342,7 @@
           return el('label', { class: 'posten' + (ew.abgehakt[p.pid] ? ' erledigt' : '') + (herkunft ? ' uebertrag' : '') },
             el('input', { type: 'checkbox', checked: !!ew.abgehakt[p.pid], onchange: e => {
               if (e.target.checked) ew.abgehakt[p.pid] = true; else delete ew.abgehakt[p.pid];
+              merken(woche(), { art: e.target.checked ? 'abgehakt' : 'offen', artikel: L.zutatSchreiben(p), liste: p.liste });
               speichern(); zeigeEinkauf();
             } }),
             el('span', { class: 'postentext' },
@@ -320,6 +352,7 @@
             p.extra && !herkunft ? el('button', { class: 'entfernen', 'aria-label': 'Entfernen', text: '×', onclick: e => {
               e.preventDefault();
               ew.extra = ew.extra.filter(x => x.schluessel !== p.schluessel);
+              merken(woche(), { art: 'entfernt', artikel: L.zutatSchreiben(p), liste: p.liste });
               delete ew.abgehakt[p.pid]; speichern(); zeigeEinkauf();
             } }) : null
           );
@@ -359,6 +392,7 @@
     }
     const ziel = wahl.startsWith('liste:') ? wahl.slice(6) : '';
     if (!p || !LISTEN.some(([id]) => id === ziel) || ziel === p.liste) return;
+    merken(woche(), { art: 'verschoben', artikel: p.name, liste: ziel });
     if (ziel === STANDARDLISTE) delete daten.zuordnung[L.namensSchluessel(p.name)];
     else daten.zuordnung[L.namensSchluessel(p.name)] = ziel;
     if (p.extra) {
@@ -375,6 +409,7 @@
     if (!z) return;
     const id = neueId();
     einkaufWoche().extra.push({ id, ...z, schluessel: 'extra|' + id, liste: aktuelleListe });
+    merken(woche(), { art: 'dazu', artikel: L.zutatSchreiben(z), liste: aktuelleListe });
     $('#extra-eingabe').value = '';
     speichern(); zeigeEinkauf();
   });

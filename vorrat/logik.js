@@ -44,7 +44,7 @@
   }
 
   // Legt den Artikel auf die Einkaufsliste der laufenden Woche. Ändert essen und artikel.
-  function aufDieListe(essen, artikel, jetzt = new Date()) {
+  function aufDieListe(essen, artikel, jetzt = new Date(), wer) {
     const k = wocheVon(jetzt);
     essen.einkauf = essen.einkauf || {};
     const w = essen.einkauf[k] || (essen.einkauf[k] = { abgehakt: {}, extra: [] });
@@ -53,6 +53,7 @@
     const liste = listeFuer(artikel, essen);
     w.extra.push({ id, menge: null, einheit: '', name: artikel.name, kategorie: L.kategorieRaten(artikel.name), schluessel: 'extra|' + id, liste, vorrat: artikel.id });
     artikel.knapp = { woche: k, id, am: L.isoDatum(jetzt) };
+    if (wer) L.verlaufEintragen(essen, k, { art: 'dazu', artikel: artikel.name, liste, wer: wer + ' (Vorrat)' }, jetzt);
     return liste;
   }
 
@@ -74,10 +75,14 @@
   }
 
   // „Doch nicht“: Eintrag samt Haken wieder von der Liste nehmen.
-  function vonDerListe(essen, artikel) {
+  function vonDerListe(essen, artikel, wer) {
     const k = artikel.knapp;
     if (!k) return;
     const w = ((essen && essen.einkauf) || {})[k.woche];
+    if (w && wer && (w.extra || []).some(e => e.id === k.id)) {
+      const x = w.extra.find(e => e.id === k.id);
+      L.verlaufEintragen(essen, k.woche, { art: 'entfernt', artikel: artikel.name, liste: x.liste, wer: wer + ' (Vorrat)' });
+    }
     if (w) {
       w.extra = (w.extra || []).filter(e => e.id !== k.id);
       if (w.abgehakt) delete w.abgehakt['extra|' + k.id];

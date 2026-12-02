@@ -57,6 +57,21 @@
     personenSpeichern(personen().filter(function (p) { return p.id !== pid; }));
   }
 
+  /* Wer benutzt dieses Handy? Name der Person aus den Einstellungen (Verbundene Handys),
+     sonst der Gerätetyp ("Samsung", "iPhone"). Für Verläufe wie "Maike hat Milch abgehakt". */
+  function ich() {
+    var gid = null;
+    try { gid = localStorage.getItem("familie.push.geraet.id"); } catch (e) { /* ohne Speicher */ }
+    var g = gid && (laden("familie.geraete.v1", []) || []).find(function (x) { return x.id === gid; });
+    var p = g && g.personId && person(g.personId);
+    if (p) return p.name;
+    if (g && g.typ) return g.typ;
+    var ua = (typeof navigator !== "undefined" && navigator.userAgent) || "";
+    if (/iPhone/.test(ua)) return "iPhone";
+    if (/Android/.test(ua)) return /SM-|Samsung/i.test(ua) ? "Samsung" : "Android";
+    return "Unbekannt";
+  }
+
   /* Datum -> "2026-11-30" (lokale Zeit, nicht UTC). */
   function isoDatum(d) {
     var m = String(d.getMonth() + 1).padStart(2, "0");
@@ -120,6 +135,7 @@
     personen: personen,
     personenSpeichern: personenSpeichern,
     person: person,
+    ich: ich,
     personHinzufuegen: personHinzufuegen,
     personEntfernen: personEntfernen,
     isoDatum: isoDatum,
