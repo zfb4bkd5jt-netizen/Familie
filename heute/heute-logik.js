@@ -53,7 +53,9 @@
      Nur Termine für Klasse 1 am Standort Hubenfeld; Klasse 2–4 und Gosenbach sind weggelassen. */
   var SCHULTERMINE = [
     { datum: "2026-12-09", symbol: "🚦", text: "Benno: Verkehrstheater in der Schule" },
-    { datum: "2026-12-16", symbol: "⛪", text: "Benno: Weihnachtsgottesdienst der Schule" },
+    { datum: "2026-12-14", symbol: "🎁", text: "Freiwillig: kleines Geschenk für die Kinderklinik Siegen für Benno bis Mi 16.12. mitgeben (Zettel mit Inhalt dran)" },
+    { datum: "2026-12-16", symbol: "⛪", text: "Benno: Weihnachtsgottesdienst um 9:00 (Eltern dürfen mitkommen), warm anziehen, die Klasse läuft zur Kirche",
+      vorher: "Morgen Weihnachtsgottesdienst: wetterfeste Kleidung und ggf. Geschenk für die Kinderklinik bereitlegen" },
     { datum: "2026-12-17", symbol: "🧇", text: "Benno: Kuchen-Waffel-Tag, Kleingeld für die Spende mitgeben",
       vorher: "Morgen Kuchen-Waffel-Tag: Kleingeld für Benno bereitlegen" },
     { datum: "2027-02-04", symbol: "🎭", text: "Benno: Karneval in der Schule",
