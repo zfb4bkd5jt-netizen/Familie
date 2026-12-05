@@ -444,5 +444,60 @@ window.FAMILIEN_REZEPTE = [
       'Inzwischen die Nudeln nach Packungsangabe kochen. Mit einer Kelle Kochwasser zu den Tomaten geben, unterheben und mit Salz und Pfeffer abschmecken.',
       'Auf Teller verteilen, auf jeden Teller eine Burrata setzen und mit gehacktem Basilikum bestreuen. Tipp von der Seite: geröstete Pinienkerne passen gut dazu.'
     ].join('\n')
+  },
+  {
+    id: 'rezept-lasagne-bolognese',
+    name: 'Lasagne Bolognese',
+    portionen: 4,
+    zutaten: ['8 Lasagneplatten', '600 g Hackfleisch', '3 EL Olivenöl', '3 Möhren', '1 Stück Sellerie', '1 Zwiebel', '2 Zehen Knoblauch', '200 ml Weißwein', '500 ml Brühe', '3 EL Tomatenmark', 'Salz und Pfeffer', '1 Prise Zucker', '2 EL Butter', '3 EL Mehl', '500 ml Milch', 'Muskat', 'Parmesan'],
+    zubereitung: [
+      'Möhren (2–3), Sellerie, Zwiebel und Knoblauch in Würfel schneiden. Das Öl erhitzen, die Würfel gut anbraten und wieder aus der Pfanne nehmen.',
+      'Nun das Hackfleisch zur Hälfte zufügen und krümelig bzw. kross anbraten. Das bereits gebratene Hack und das Gemüse wieder zufügen, mit dem Wein ablöschen und fast verkochen lassen.',
+      'Tomatenmark dazugeben, etwas angehen lassen und mit der Brühe auffüllen. Mit Deckel sämig einkochen lassen. Mit Salz, Pfeffer und einer Prise Zucker würzen.',
+      'Für die Béchamel die Butter in einem Topf zerlassen. Das Mehl einrühren und kurz anschwitzen, dann unter Rühren die Milch zugießen. Mit Muskat und Salz abschmecken und einmal aufkochen lassen.',
+      'Auflaufform fetten und mit Lasagneplatten (gekocht) belegen. Einige Löffel Béchamel darauf verteilen, mit etwas Parmesan bestreuen und etwas von der Bolognese darübergeben. So weiter schichten. Die oberste Schicht sollte aus Béchamelsauce bestehen, die mit Parmesan bestreut wird.',
+      'Im Ofen bei 180 °C ca. 20 Minuten überbacken.'
+    ].join('\n')
+  },
+  {
+    id: 'rezept-waffeln-mama',
+    name: 'Waffeln (Mama)',
+    quelle: 'Mama',
+    portionen: null,
+    zutaten: ['250 g Butter', '250 g Zucker', '6 Eier', '500 g Mehl', '1 TL Backpulver', '½ l Milch', 'etwas geriebene Zitronenschale', '2 Pck Vanillinzucker', 'evtl. etwas Sprudel'],
+    zubereitung: [
+      'Die Eier trennen (6 Eigelb in den Teig, die 6 Eiweiß zu Eischnee schlagen).',
+      'Aus allen übrigen Zutaten einen Rührteig herstellen und zum Schluss den Eischnee unterheben. Wer mag, gibt etwas Sprudel dazu.'
+    ].join('\n')
+  },
+  {
+    id: 'rezept-friedas-hefezopf',
+    name: 'Friedas genialer Hefezopf',
+    quelle: 'Frieda',
+    portionen: null,
+    zutaten: ['1 kg Weizenmehl (Type 405)', '500 ml Milch', '100 g Zucker', '1 Würfel Hefe (42 g)', '150 g Butter', '2 TL Salz', '3 Eier', '1 EL Zitronenschale', 'Hagelzucker'],
+    zubereitung: [
+      'Von den 3 Eiern kommen 2 in den Teig, 1 zum Bestreichen.',
+      'Mehl in eine große Schüssel sieben. Milch leicht erwärmen und in einen Rührbecher gießen. Zucker und zerbröckelte Hefe dazu und alles so gut verrühren, bis sich die Hefe aufgelöst hat. Zitronenschale und 2 Eier dazugeben und alles gut verquirlen, am besten kurz mit dem Zauberstab.',
+      'Diese Flüssigkeit in einem Schwung zum Mehl gießen, weiche Butter und Salz dazu und sofort alles zusammen kräftig kneten. Ein Vorteig ist nicht nötig und auch nicht wünschenswert.',
+      'So lange kneten, bis der Teig elastisch und glatt ist (10 Min.). Mit einem feuchten Küchentuch abdecken und um das Doppelte aufgehen lassen (2 Std.).',
+      'Die Backunterlage mit Mehl bestreuen, den gegangenen Hefeteig darauf geben und von Hand nochmals durchkneten. Den Teig in zwei Hälften teilen und lange Rollen formen.',
+      'Beide Rollen spiralförmig umeinander schlingen (von der Mitte an beginnen). Den Zopf diagonal aufs Backblech legen und mit dem sehr gut verquirlten Ei bestreichen (Ei + Zucker + Salz). Dick mit Hagelzucker bestreuen und 30 Min. gehen lassen.',
+      'Ober-/Unterhitze 200 °C, 45 Min. backen, evtl. nach der halben Zeit auf 180 °C herunterschalten.',
+      'Abwandlung: Die Zitronenschale kann durch Bittermandelaroma (5 Tropfen) oder besser Amaretto ersetzt werden. Sehr gut schmeckt dazu: Butter, Marmelade.'
+    ].join('\n')
+  },
+  {
+    id: 'rezept-bohnen-durcheinander',
+    name: 'Bohnen-Durcheinander',
+    portionen: 6,
+    zutaten: ['12 Kartoffeln', '2 Glas Schnippelbohnen', 'magerer Speck', '2 Zwiebeln', '600 g Hackfleisch', 'Paprikapulver', 'Salz und Pfeffer'],
+    zubereitung: [
+      'Kartoffeln (10–12) schälen und in kleine Würfel schneiden, dann kochen (ca. 8–10 Min.).',
+      'Speck und Zwiebeln auslassen, dann die Bohnen mit etwa einem Drittel der Flüssigkeit dazu, etwas Salz und Pfeffer dazu.',
+      'Hackfleisch kräftig anbraten mit reichlich Salz, Pfeffer und Paprika, dann unter die Bohnen rühren.',
+      '2–3 Teelöffel darüberstreuen und aufkochen lassen.',
+      'Dann die Kartoffelstückchen unterheben und das Ganze 10–15 Min. auf kleiner Hitze durchziehen lassen.'
+    ].join('\n')
   }
 ];
