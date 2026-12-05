@@ -24,7 +24,7 @@ Kleine Web-App, die den Mental Load in der Familie verringern soll: Dinge, an di
 
 - **Verbundene Handys** (Einstellungen): Jedes Handy trägt sich beim Öffnen (höchstens alle 15 Minuten) in `familie.geraete.v1` = `[{id, typ, name, personId, zuletzt, offline}]` ein. Die Einstellungen zeigen, wann jedes Handy zuletzt offen war, ob Push an ist und ob es ohne Netz geht.
 
-- **Sicherungen** (`sicherung/`, `.github/workflows/sicherung.yml`): Jeden Sonntag liest GitHub Actions alle `familie.*`-Daten aus Firestore, verschlüsselt sie mit einem Schlüssel aus dem Familien-Code (AES-256-GCM, Secret `FAMILIE_CODE`) und legt sie im Branch `sicherungen` ab (die letzten 12). Wiederherstellen unter Einstellungen → Sicherungen (`gemeinsam/sicherung.js`). Tests: `node --test sicherung/sicherung.test.js`.
+- **Sicherungen** (`sicherung/`, `.github/workflows/sicherung.yml`): Jeden Tag liest GitHub Actions alle `familie.*`-Daten aus Firestore, verschlüsselt sie mit einem Schlüssel aus dem Familien-Code (AES-256-GCM, Secret `FAMILIE_CODE`) und legt sie im Branch `sicherungen` ab (die letzten 14, also zwei Wochen). Wiederherstellen unter Einstellungen → Sicherungen (`gemeinsam/sicherung.js`). Tests: `node --test sicherung/sicherung.test.js`.
 
 - **Automatische Prüfung** (`.github/workflows/tests.yml`): Bei jedem Pull Request und jeder Änderung auf main laufen alle Tests (`node --test $(git ls-files '*.test.js')`) und eine Syntaxprüfung aller Scripts.
 

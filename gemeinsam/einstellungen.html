@@ -59,7 +59,7 @@
     <section id="sicherung-bereich" hidden>
       <h2>Sicherungen</h2>
       <div class="karte">
-        <p class="leise" style="margin-top:0">Jeden Sonntag wird automatisch alles gesichert, die letzten 12 Wochen bleiben.
+        <p class="leise" style="margin-top:0">Jede Nacht wird automatisch alles gesichert, die letzten zwei Wochen bleiben.
           Wiederherstellen setzt Listen, Aufgaben, Pläne usw. auf allen Handys auf den Stand der Sicherung zurück.</p>
         <ul class="sicherungen" id="sicherungen"></ul>
         <p class="leise" id="sicherung-info"></p>
@@ -164,7 +164,7 @@
       sicherungInfo("Wird geladen …");
       FamilieSicherung.liste().then(function (liste) {
         ul.textContent = "";
-        sicherungInfo(liste.length ? "" : "Noch keine Sicherung vorhanden. Die erste entsteht am nächsten Sonntag.");
+        sicherungInfo(liste.length ? "" : "Noch keine Sicherung vorhanden. Die erste entsteht heute Nacht.");
         liste.slice(0, 12).forEach(function (e) {
           var li = text("li");
           li.appendChild(text("span", "Stand " + datumText(e.datum)));

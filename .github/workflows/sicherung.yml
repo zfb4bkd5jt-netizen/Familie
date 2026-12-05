@@ -1,12 +1,12 @@
-# Wöchentliche Sicherung der Familiendaten (sicherung/sichern.js).
-# Legt sonntags eine verschlüsselte Datei im Branch "sicherungen" ab und behält die letzten 12.
+# Tägliche Sicherung der Familiendaten (sicherung/sichern.js).
+# Legt jeden Tag eine verschlüsselte Datei im Branch "sicherungen" ab und behält die letzten 14 (zwei Wochen).
 # Braucht das Repository-Secret FAMILIE_CODE (dasselbe wie für die Push-Benachrichtigungen).
 # Wiederherstellen: in der App unter Einstellungen → Sicherungen.
 name: Sicherung
 
 on:
   schedule:
-    - cron: "0 3 * * 0"   # sonntags 3 Uhr UTC (4 bzw. 5 Uhr deutscher Zeit)
+    - cron: "0 3 * * *"   # täglich 3 Uhr UTC (4 bzw. 5 Uhr deutscher Zeit)
   workflow_dispatch:
 
 permissions:
@@ -40,9 +40,9 @@ jobs:
           fi
           cp "$RUNNER_TEMP"/neu/sicherung-*.json "$ziel"/
           cd "$ziel"
-          printf '%s\n' "# Sicherungen" "" "Verschlüsselte wöchentliche Sicherungen der Familien-App (nur mit dem Familien-Code lesbar)." \
+          printf '%s\n' "# Sicherungen" "" "Verschlüsselte tägliche Sicherungen der Familien-App (nur mit dem Familien-Code lesbar)." \
             "Wiederherstellen in der App: Einstellungen → Sicherungen. Erstellt von .github/workflows/sicherung.yml auf main." > README.md
-          ls sicherung-*.json | sort | head -n -12 | xargs -r git rm -q
+          ls sicherung-*.json | sort | head -n -14 | xargs -r git rm -q
           git add -A
           git commit -q -m "Sicherung $(date -u +%F)"
           git push origin sicherungen
