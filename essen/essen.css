@@ -138,3 +138,13 @@ dialog label.zeile input { width: auto; }
 .verlauf-tag li:first-child { border-top: 0; }
 .verlauf time { flex: none; width: 3em; color: var(--text-leise); font-variant-numeric: tabular-nums; }
 .verlauf-entfernt span, .verlauf-ungeplant span, .verlauf-geleert span { color: var(--text-leise); }
+
+/* Schalter Nachmittag */
+.schalter-zeile { display: flex; align-items: center; gap: 12px; margin: 4px 0 16px; cursor: pointer; }
+.schalter-zeile > span { display: flex; flex-direction: column; }
+.schalter-zeile small { font-size: .82rem; }
+.schalter-zeile input { appearance: none; -webkit-appearance: none; flex: none; width: 46px; height: 28px; padding: 0; border-radius: 999px; background: var(--rand); border: 0; position: relative; cursor: pointer; transition: background .2s; }
+.schalter-zeile input::after { content: ''; position: absolute; top: 3px; left: 3px; width: 22px; height: 22px; border-radius: 50%; background: #fff; box-shadow: 0 1px 3px rgb(0 0 0 / .25); transition: transform .2s; }
+.schalter-zeile input:checked { background: var(--akzent); }
+.schalter-zeile input:checked::after { transform: translateX(18px); }
+.mahlzeiten.mit-nachmittag .mahlzeit { grid-template-columns: 78px 1fr; }

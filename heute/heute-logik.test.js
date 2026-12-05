@@ -47,6 +47,12 @@ test("Essen des Tages", () => {
   assert.deepStrictEqual(L.essen(d, "2026-11-29"), []);
   assert.deepStrictEqual(L.essen(null, "2026-11-29"), []);
 });
+test("Nachmittag nur, wenn eingeschaltet", () => {
+  const d = { gerichte: [{ id: "a", name: "Lasagne" }], plan: { "2026-12-05": { nachmittag: "text:Obst", abend: "a" } } };
+  assert.deepStrictEqual(L.essen(d, "2026-12-05").map(m => m.mahlzeit), ["Abend"]);
+  d.nachmittag = true;
+  assert.deepStrictEqual(L.essen(d, "2026-12-05").map(m => m.mahlzeit + ": " + m.name), ["Nachmittag: Obst", "Abend: Lasagne"]);
+});
 test("Termine sortiert, ganztags zuerst, doppelte raus", () => {
   const t = L.termine([
     { titel: "Zahnarzt", datum: "2026-11-30", uhrzeit: "15:00" },
