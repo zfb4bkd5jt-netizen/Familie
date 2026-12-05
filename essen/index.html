@@ -94,6 +94,23 @@
     </form>
   </dialog>
 
+  <dialog id="einkauf-dialog">
+    <form method="dialog">
+      <h2 id="einkauf-dialog-titel">Gericht</h2>
+      <p class="leise" id="einkauf-dialog-tag"></p>
+      <p><strong>Was muss eingekauft werden?</strong> Was ihr schon im Haus habt, einfach abwählen.</p>
+      <div class="zutat-schnell">
+        <button type="button" class="knopf zweit klein" id="einkauf-alle">Alle</button>
+        <button type="button" class="knopf zweit klein" id="einkauf-keine">Keine (alles da)</button>
+      </div>
+      <div id="einkauf-zutaten" class="zutaten-wahl"></div>
+      <div class="aktionen">
+        <button class="knopf" value="ok">Übernehmen</button>
+        <button class="knopf zweit" value="">Abbrechen</button>
+      </div>
+    </form>
+  </dialog>
+
   <dialog id="liste-dialog">
     <form method="dialog">
       <h2 id="liste-dialog-titel">Verschieben nach</h2>

@@ -188,7 +188,11 @@
     const auswahl = el('select', {
       'aria-label': name,
       onchange: e => {
-        if (e.target.value !== FREI) { setzePlan(iso, key, e.target.value); return; }
+        if (e.target.value !== FREI) {
+          setzePlan(iso, key, e.target.value);
+          if (e.target.value) { zeigeWoche(); einkaufFragen(iso, key); }
+          return;
+        }
         const feld = freitextFeld(iso, key, name, '');
         auswahl.replaceWith(feld);
         feld.querySelector('input').focus();
@@ -197,7 +201,15 @@
       el('option', { value: '', text: '–' }),
       el('option', { value: FREI, text: '✏️ Eigener Text …' }),
       sortiert.map(g => el('option', { value: g.id, selected: wert === g.id, text: g.name + (g.schnell ? ' ⚡' : '') })));
-    return auswahl;
+    const g = wert && gericht(wert);
+    if (!g || !kaufbar(g).length) return auswahl;
+    const alle = kaufbar(g).length, weg = ((daten.ohne || {})[iso + '|' + key] || []).length;
+    const knopf = el('button', {
+      type: 'button', class: 'korb' + (weg ? (weg >= alle ? ' nichts' : ' teil') : ''),
+      title: 'Was muss eingekauft werden?', 'aria-label': `${name}: Zutaten für die Einkaufsliste wählen`,
+      onclick: e => { e.preventDefault(); einkaufFragen(iso, key); }
+    }, '🛒', weg ? el('small', { text: weg >= alle ? '0' : `${alle - weg}/${alle}` }) : null);
+    return el('span', { class: 'platz-mit-korb' }, auswahl, knopf);
   }
 
   function freitextFeld(iso, key, name, text) {
@@ -228,10 +240,43 @@
     const k = L.isoDatum(wocheVon(new Date(iso + 'T00:00')));
     if (alt && alt !== neu) merken(k, { art: 'ungeplant', artikel: alt.name, tag: tagText(iso) });
     if (neu && alt !== neu) merken(k, { art: 'geplant', artikel: neu.name, tag: tagText(iso) });
+    if (e[key] !== id && daten.ohne) delete daten.ohne[iso + '|' + key];
     if (id) e[key] = id; else delete e[key];
     if (Object.keys(e).length) daten.plan[iso] = e; else delete daten.plan[iso];
     speichern();
   }
+
+  // Nachfrage beim Planen: Welche Zutaten müssen gekauft werden? Was schon im Haus ist, abwählen.
+  // Gespeichert pro Platz in daten.ohne {"YYYY-MM-DD|abend": [zutatIds]}, gilt für alle Handys.
+  const kaufbar = g => (g.zutaten || []).filter(z => !L.istGrundvorrat(z.name));
+  let imEinkaufDialog = null;
+  function einkaufFragen(iso, key) {
+    const g = gericht((daten.plan[iso] || {})[key]);
+    if (!g || !kaufbar(g).length) return;
+    const platz = iso + '|' + key;
+    const weg = new Set((daten.ohne || {})[platz] || []);
+    imEinkaufDialog = { platz, g };
+    $('#einkauf-dialog-titel').textContent = g.name;
+    $('#einkauf-dialog-tag').textContent = tagText(iso) + ', ' + (MAHLZEITEN.find(([k]) => k === key) || [, key])[1];
+    $('#einkauf-zutaten').replaceChildren(...kaufbar(g).map(z => el('label', { class: 'zutat-wahl' },
+      el('input', { type: 'checkbox', value: z.id, checked: !weg.has(z.id) }),
+      el('span', { text: L.zutatSchreiben(z) }))));
+    $('#einkauf-dialog').returnValue = '';
+    $('#einkauf-dialog').showModal();
+    $('#einkauf-dialog').scrollTop = 0;
+  }
+  $('#einkauf-alle').addEventListener('click', () => $('#einkauf-zutaten').querySelectorAll('input').forEach(i => { i.checked = true; }));
+  $('#einkauf-keine').addEventListener('click', () => $('#einkauf-zutaten').querySelectorAll('input').forEach(i => { i.checked = false; }));
+  $('#einkauf-dialog').addEventListener('close', () => {
+    const d = imEinkaufDialog; imEinkaufDialog = null;
+    if (!d || $('#einkauf-dialog').returnValue !== 'ok') return;   // Schließen ohne Bestätigen: nichts ändern
+    const weg = [...$('#einkauf-zutaten').querySelectorAll('input')].filter(i => !i.checked).map(i => i.value);
+    daten.ohne = daten.ohne || {};
+    if (weg.length) daten.ohne[d.platz] = weg; else delete daten.ohne[d.platz];
+    speichern(); zeigeAktuell();
+    const n = kaufbar(d.g).length - weg.length;
+    hinweis(n ? `${n} von ${kaufbar(d.g).length} Zutaten auf der Einkaufsliste` : 'Nichts auf die Einkaufsliste');
+  });
 
   function plaetzeDerWoche() {
     return tage().flatMap(d => mahlzeitenAm(d).map(([key]) => [L.isoDatum(d), key]));
@@ -274,9 +319,11 @@
   // Alles, was in Woche k neu dazukommt: Zutaten aus dem Plan und selbst eingetragene Artikel.
   function eigenePosten(k) {
     const s0 = new Date(k + 'T00:00');
-    const ids = L.wochenTage(s0).flatMap(d => mahlzeitenAm(d).map(([key]) => (daten.plan[L.isoDatum(d)] || {})[key])).filter(Boolean);
+    const plaetze = L.wochenTage(s0).flatMap(d => mahlzeitenAm(d).map(([key]) =>
+      ({ platz: L.isoDatum(d) + '|' + key, id: (daten.plan[L.isoDatum(d)] || {})[key] }))).filter(p => p.id);
+    const auswahl = L.planMitAuswahl(plaetze, daten.gerichte, daten.ohne || {});
     const extra = ((daten.einkauf[k] || {}).extra || []).map(x => ({ ...x, gerichte: [], extra: true }));
-    return [...L.einkaufslisteBilden(ids, daten.gerichte), ...extra];
+    return [...L.einkaufslisteBilden(auswahl.ids, auswahl.gerichte), ...extra];
   }
 
   function wochenBis(k) {
