@@ -230,3 +230,12 @@ test('Verlauf: Schnell-Plus/Siri merkt, wer etwas auf die Liste setzt', () => {
   const v = d.einkauf['2026-11-27'].verlauf;
   assert.deepEqual(v.map(x => [x.wer, x.art, x.artikel, x.liste]), [['Maike', 'dazu', 'Milch', 'lidl'], ['Maike', 'dazu', 'Butter', 'lidl']]);
 });
+
+test('Zutaten, die schon im Haus sind, nicht einkaufen', () => {
+  const g = [{ id: 'a', name: 'Pasta', zutaten: [{ id: 'z0', menge: 500, einheit: 'g', name: 'Nudeln', kategorie: 'Vorrat' }, { id: 'z1', menge: 1, einheit: '', name: 'Zwiebel', kategorie: 'Obst & Gemüse' }] }];
+  const plaetze = [{ platz: '2026-12-05|abend', id: 'a' }, { platz: '2026-12-06|abend', id: 'a' }];
+  const alles = L.planMitAuswahl(plaetze, g, {});
+  assert.deepEqual(L.einkaufslisteBilden(alles.ids, alles.gerichte).map(L.zutatSchreiben), ['2 Zwiebel', '1 kg Nudeln']);
+  const teil = L.planMitAuswahl(plaetze, g, { '2026-12-05|abend': ['z0'], '2026-12-06|abend': ['z0', 'z1'] });
+  assert.deepEqual(L.einkaufslisteBilden(teil.ids, teil.gerichte).map(L.zutatSchreiben), ['1 Zwiebel']);
+});

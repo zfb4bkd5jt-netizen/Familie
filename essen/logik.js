@@ -357,7 +357,25 @@
   }
 
   const EINKAUFSLISTEN = [['lidl', 'LIDL'], ['dm', 'DM'], ['heimweg', 'Heimweg'], ['ikea', 'IKEA'], ['baumarkt', 'Baumarkt'], ['apotheke', 'Apotheke']];
-  const api = { verlaufEintragen, verlaufText, verlaufNachTagen, GAENGE, gangRaten, gangReihenfolge, gangName, nachGaengen, FREITEXT, freitext, alsFreitext, textAufListe, EINKAUFSLISTEN, KATEGORIEN, istGrundvorrat, kategorieRaten, zutatLesen, zutatSchreiben, isoDatum, wochenStart, wochenTage, isoWoche, einkaufslisteBilden, einkaufMitUebertrag, namensSchluessel, eingangLesen, listeAlsText, vorschlagen, normalisiere };
+  // Pro Platz im Plan lässt sich festlegen, welche Zutaten nicht gekauft werden müssen (schon im Haus).
+  // plaetze: [{platz: "YYYY-MM-DD|abend", id}], ohne: {platz: [zutatIds]}.
+  // Liefert Gerichte (gefilterte Kopien) und ids für einkaufslisteBilden.
+  function planMitAuswahl(plaetze, gerichte, ohne = {}) {
+    const nachId = new Map(gerichte.map(g => [g.id, g]));
+    const kopien = [], ids = [];
+    for (const { platz, id } of plaetze) {
+      const g = nachId.get(id);
+      if (!g) continue;
+      const weg = new Set(ohne[platz] || []);
+      if (!weg.size) { if (!kopien.includes(g)) kopien.push(g); ids.push(g.id); continue; }
+      const kid = g.id + '@' + platz;
+      kopien.push({ ...g, id: kid, zutaten: (g.zutaten || []).filter(z => !weg.has(z.id)) });
+      ids.push(kid);
+    }
+    return { ids, gerichte: kopien };
+  }
+
+  const api = { planMitAuswahl, verlaufEintragen, verlaufText, verlaufNachTagen, GAENGE, gangRaten, gangReihenfolge, gangName, nachGaengen, FREITEXT, freitext, alsFreitext, textAufListe, EINKAUFSLISTEN, KATEGORIEN, istGrundvorrat, kategorieRaten, zutatLesen, zutatSchreiben, isoDatum, wochenStart, wochenTage, isoWoche, einkaufslisteBilden, einkaufMitUebertrag, namensSchluessel, eingangLesen, listeAlsText, vorschlagen, normalisiere };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   global.EssenLogik = api;
 })(typeof window !== 'undefined' ? window : globalThis);
