@@ -5,8 +5,10 @@
   const SPEICHER = 'familie.essen.v1';
   // Unter der Woche essen die Kinder mittags in Schule/Kita, gemeinsam gekocht wird abends.
   // Mittag gibt es deshalb nur am Wochenende.
-  const MAHLZEITEN = [['mittag', 'Mittag'], ['abend', 'Abend']];
-  const mahlzeitenAm = d => (d.getDay() === 0 || d.getDay() === 6) ? MAHLZEITEN : MAHLZEITEN.filter(([k]) => k === 'abend');
+  // Nachmittag (Snack, Kuchen, Obst) ist zuschaltbar und standardmäßig aus (daten.nachmittag, gilt für die ganze Familie).
+  const MAHLZEITEN = [['mittag', 'Mittag'], ['nachmittag', 'Nachmittag'], ['abend', 'Abend']];
+  const mahlzeitenAm = d => MAHLZEITEN.filter(([k]) =>
+    k === 'abend' || (k === 'mittag' && (d.getDay() === 0 || d.getDay() === 6)) || (k === 'nachmittag' && !!daten.nachmittag));
   const TAGNAMEN = ['So', 'Mo', 'Di', 'Mi', 'Do', 'Fr', 'Sa'];
   // Wocheneinkauf ist freitags (Maike, vormittags). Eine Woche läuft deshalb Fr bis Do.
   const WOCHENBEGINN = 5;
@@ -162,6 +164,7 @@
   // ---------- Woche ----------
   function zeigeWoche() {
     $('#woche-titel').textContent = wochenTitel();
+    $('#nachmittag-schalter').checked = !!daten.nachmittag;
     const heuteIso = L.isoDatum(new Date());
     const sortiert = daten.gerichte.slice().sort((a, b) => a.name.localeCompare(b.name, 'de'));
     $('#tage').replaceChildren(...tage().map((d, i) => {
@@ -169,7 +172,7 @@
       const eintrag = daten.plan[iso] || {};
       return el('div', { class: 'karte tag' + (iso === heuteIso ? ' heute' : '') },
         el('div', { class: 'tagname' }, el('strong', { text: TAGNAMEN[d.getDay()] }), el('span', { class: 'leise', text: fmt(d) })),
-        el('div', { class: 'mahlzeiten' }, mahlzeitenAm(d).map(([key, label]) =>
+        el('div', { class: 'mahlzeiten' + (daten.nachmittag ? ' mit-nachmittag' : '') }, mahlzeitenAm(d).map(([key, label]) =>
           el('label', { class: 'mahlzeit' }, el('span', { class: 'leise', text: label }),
             platzFeld(iso, eintrag[key], `${TAGNAMEN[d.getDay()]} ${label}`, key, sortiert))))
       );
@@ -242,6 +245,13 @@
     const vorschlag = L.vorschlagen(leer.map(p => p.join('|')), belegt, daten.gerichte);
     for (const [platz, id] of Object.entries(vorschlag)) { const [iso, key] = platz.split('|'); setzePlan(iso, key, id); }
     zeigeWoche();
+  });
+
+  // Schalter "Nachmittag planen": an/aus für alle Handys. Ausgeschaltet bleiben geplante Snacks gespeichert,
+  // werden aber nicht angezeigt und kommen nicht auf die Einkaufsliste.
+  $('#nachmittag-schalter').addEventListener('change', e => {
+    if (e.target.checked) daten.nachmittag = true; else delete daten.nachmittag;
+    speichern(); zeigeAktuell();
   });
 
   $('#woche-leeren').addEventListener('click', () => {

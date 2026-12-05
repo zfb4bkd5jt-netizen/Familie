@@ -132,7 +132,9 @@
     if (!daten || !daten.plan || !daten.plan[iso]) return [];
     var gerichte = daten.gerichte || [];
     var e = daten.plan[iso];
-    return [["mittag", "Mittag"], ["abend", "Abend"]].map(function (m) {
+    // Nachmittag nur, wenn er im Essensplan eingeschaltet ist.
+    var plaetze = daten.nachmittag ? [["mittag", "Mittag"], ["nachmittag", "Nachmittag"], ["abend", "Abend"]] : [["mittag", "Mittag"], ["abend", "Abend"]];
+    return plaetze.map(function (m) {
       var wert = e[m[0]];
       // Freitext wie "Essen bei Oma" steht als "text:…" im Plan.
       if (typeof wert === "string" && wert.indexOf("text:") === 0) return { mahlzeit: m[1], name: wert.slice(5), schnell: false, freitext: true };

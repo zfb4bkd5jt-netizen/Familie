@@ -56,7 +56,8 @@
       var g = gerichte.find(function (x) { return x.id === id; }); return g ? g.name : null;
     };
     var e = d.plan[iso];
-    return [["mittag", "Mittag"], ["abend", "Abend"]].filter(function (m) { return e[m[0]] && name(e[m[0]]); })
+    var plaetze = d.nachmittag ? [["mittag", "Mittag"], ["nachmittag", "Nachmittag"], ["abend", "Abend"]] : [["mittag", "Mittag"], ["abend", "Abend"]];
+    return plaetze.filter(function (m) { return e[m[0]] && name(e[m[0]]); })
       .map(function (m) { return { titel: m[1] + ": " + name(e[m[0]]), datum: iso, modul: "essen" }; });
   }
 
