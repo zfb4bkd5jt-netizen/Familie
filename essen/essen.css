@@ -148,3 +148,19 @@ dialog label.zeile input { width: auto; }
 .schalter-zeile input:checked { background: var(--akzent); }
 .schalter-zeile input:checked::after { transform: translateX(18px); }
 .mahlzeiten.mit-nachmittag .mahlzeit { grid-template-columns: 78px 1fr; }
+
+/* Nachfrage: was muss eingekauft werden */
+.platz-mit-korb { display: flex; gap: 6px; min-width: 0; align-items: center; }
+.platz-mit-korb select { flex: 1; min-width: 0; }
+.korb { flex: none; display: inline-flex; align-items: center; gap: 2px; border: 1px solid var(--rand); background: var(--karte); border-radius: 10px; padding: 6px 8px; font-size: 1rem; cursor: pointer; color: var(--text); }
+.korb small { font-size: .72rem; font-weight: 600; }
+.korb.teil { border-color: var(--akzent); }
+.korb.nichts { opacity: .55; }
+#einkauf-dialog { max-height: 90vh; overflow-y: auto; }
+#einkauf-dialog h2 { text-transform: none; letter-spacing: 0; color: var(--text); font-size: 1.2rem; margin: 0; }
+#einkauf-dialog-tag { margin: 2px 0 10px; }
+.zutat-schnell { display: flex; gap: 8px; margin: 8px 0; }
+.knopf.klein { padding: 6px 12px; min-height: 0; font-size: .85rem; }
+.zutaten-wahl { display: grid; gap: 2px; }
+.zutat-wahl { display: flex; align-items: center; gap: 10px; padding: 8px 2px; border-top: 1px solid var(--rand); cursor: pointer; font-weight: 400 !important; margin: 0 !important; }
+.zutat-wahl input { width: 22px; height: 22px; flex: none; accent-color: var(--akzent); }
