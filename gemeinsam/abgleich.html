@@ -35,6 +35,9 @@
       <p>Damit alle in der Familie dieselben Listen sehen, verbindest du eure Handys. Du startest hier eine Familie und schickst den Einladungslink an die anderen.</p>
       <p class="leise" style="color:var(--text-leise)">Hast du schon einen Einladungslink bekommen? Dann öffne einfach diesen Link auf dem Handy.</p>
       <button class="knopf" id="starten">Familie starten</button>
+      <p style="margin-top:1rem">Link bekommen, aber er öffnet sich im falschen Browser (z. B. auf dem iPhone in Safari statt in der App)? Dann den Link kopieren und hier einfügen:</p>
+      <input id="link-feld" type="url" placeholder="Einladungslink einfügen" style="width:100%;padding:0.6rem;font:inherit;border:1px solid var(--rand);border-radius:8px;box-sizing:border-box">
+      <button class="knopf zweit" id="link-uebernehmen">Mit diesem Link verbinden</button>
     </div>
 
     <div id="an" class="karte" hidden>
@@ -64,6 +67,12 @@
       document.getElementById("starten").addEventListener("click", function () {
         FamilieSync.konfigSpeichern({ familienCode: FamilieSync.neuerCode() });
         location.reload();
+      });
+      document.getElementById("link-uebernehmen").addEventListener("click", function () {
+        var m = document.getElementById("link-feld").value.match(/familie=([0-9a-f]{32})/);
+        if (!m) { alert("Das ist kein Einladungslink. Er endet auf #familie= und einen langen Code."); return; }
+        FamilieSync.konfigSpeichern({ familienCode: m[1] });
+        location.href = "../index.html";
       });
       document.getElementById("teilen").addEventListener("click", function () {
         var url = FamilieSync.einladungsLink();
