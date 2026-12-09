@@ -31,6 +31,7 @@ var DATEIEN = [
   "kinder/", "kinder/logik.js", "kinder/stundenplan.js", "kinder/kinder.js", "kinder/kinder.css",
   "vorrat/", "vorrat/logik.js", "vorrat/vorrat.js", "vorrat/vorrat.css",
   "geburtstage/", "geburtstage/geburtstage-daten.js", "geburtstage/geburtstage.js", "geburtstage/geburtstage.css",
+  "packlisten/", "packlisten/logik.js", "packlisten/packlisten.js", "packlisten/packlisten.css",
   "gemeinsam/schnell.js", "gemeinsam/sicherung.js",
   "push/nachrichten.js"
 ];

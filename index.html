@@ -40,7 +40,7 @@
     .kachel .zahl[hidden] { display: none; }
     .f-einkauf { --f: #3f9a4a; } .f-essen { --f: #d9822b; } .f-aufgaben { --f: #2b7a9e; } .f-woche { --f: #5563c4; }
     .f-bringen { --f: #c9a227; } .f-kinder { --f: #7a5bb5; } .f-vorrat { --f: #9a7550; } .f-geburtstage { --f: #c2456b; }
-    .f-einstellungen { --f: #7d848b; }
+    .f-packlisten { --f: #3a8fb7; } .f-einstellungen { --f: #7d848b; }
     /* Schnell-Plus */
     .inhalt { padding-bottom: 5.5rem; }
     .schnell-knopf { position: fixed; right: max(1rem, env(safe-area-inset-right)); bottom: max(1rem, env(safe-area-inset-bottom));
@@ -83,6 +83,7 @@
       <a class="kachel f-kinder" href="kinder/" title="Nachrichten ablegen, Termine und Mitgeben draus machen"><span class="ik"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 10a5 5 0 0 1 5-5h4a5 5 0 0 1 5 5v9a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2z"/><path d="M9.5 5V3.8h5V5M8.5 14h7v3.5"/></svg></span><strong>Schule &amp; Kita</strong></a>
       <a class="kachel f-vorrat" href="vorrat/" title="Fast leer? Antippen, schon auf der Liste"><span class="ik"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20.5 7.8 12 3 3.5 7.8v8.4L12 21l8.5-4.8z"/><path d="M3.5 7.8 12 12.6l8.5-4.8M12 12.6V21"/></svg></span><strong>Vorrat</strong></a>
       <a class="kachel f-geburtstage" href="geburtstage/" id="geburtstage-kachel" title="Ideen sammeln, rechtzeitig erinnert werden"><span class="ik"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4.5 21v-8a2 2 0 0 1 2-2h11a2 2 0 0 1 2 2v8M3 21h18M4.5 15.5c1.3.9 2.7.9 3.8 0s2.5-.9 3.7 0 2.5.9 3.7 0 2.5-.9 3.8 0M12 11V8"/><path d="M12 5.6c.9 0 1.2-1.6 0-2.6-1.2 1-.9 2.6 0 2.6z"/></svg></span><span class="zahl" id="geburtstage-zahl" hidden></span><strong>Geburtstage</strong></a>
+      <a class="kachel f-packlisten" href="packlisten/" title="Schwimmen, Ausflug, Urlaub: abhaken und wieder zurücksetzen"><span class="ik"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3.5" y="7" width="17" height="13" rx="3"/><path d="M9 7V5.2A1.7 1.7 0 0 1 10.7 3.5h2.6A1.7 1.7 0 0 1 15 5.2V7M3.5 12.5h17M10 12.5v2h4v-2"/></svg></span><strong>Packlisten</strong></a>
       <a class="kachel f-einstellungen" href="gemeinsam/einstellungen.html" title="Handys verbinden, Benachrichtigungen"><span class="ik"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 6.5h9.5M18.5 6.5H20M4 12h3.5M12.5 12H20M4 17.5h11.5"/><circle cx="16" cy="6.5" r="2.3"/><circle cx="10" cy="12" r="2.3"/><circle cx="18" cy="17.5" r="2.3"/></svg></span><span class="zahl warn" id="sync-zahl" hidden>!</span><strong>Einstellungen</strong></a>
     </nav>
   </main>
