@@ -1,0 +1,62 @@
+/* Packlisten – nutzt die Variablen aus gemeinsam/style.css */
+:root { --pack: #3a8fb7; }
+@media (prefers-color-scheme: dark) { :root { --pack: #6cc0e6; } }
+.erklaerung { color: var(--text-leise); font-size: .92rem; margin: .2rem 0 .9rem; }
+.breit { width: 100%; }
+.leise { color: var(--text-leise); }
+
+/* Übersicht */
+.liste-karte { display: flex; align-items: center; gap: .85rem; width: 100%; text-align: left; font: inherit; color: var(--text); cursor: pointer; -webkit-tap-highlight-color: transparent; }
+.liste-karte:active { transform: scale(.985); }
+.liste-karte .ik { width: 2.6rem; height: 2.6rem; flex: none; border-radius: 14px; display: grid; place-items: center;
+  background: color-mix(in srgb, var(--pack) 14%, var(--karte)); color: var(--pack); font-weight: 750; font-size: 1.05rem; }
+.liste-karte.fertig .ik { background: color-mix(in srgb, var(--ok) 16%, var(--karte)); color: var(--ok); }
+.liste-karte .mitte { flex: 1; min-width: 0; }
+.liste-karte strong { display: block; font-size: 1.02rem; font-weight: 650; letter-spacing: -.01em; }
+.liste-karte small { display: block; color: var(--text-leise); font-size: .84rem; margin-top: .1rem; }
+.liste-karte .pfeil { color: var(--text-leise); font-size: 1.3rem; }
+.balken { height: 6px; border-radius: 999px; background: var(--linie); overflow: hidden; margin-top: .45rem; }
+.balken span { display: block; height: 100%; width: 0; border-radius: inherit; background: var(--pack); transition: width .2s; }
+.fertig .balken span, .stand-karte.fertig .balken span { background: var(--ok); }
+
+/* Eine Liste */
+.stand-zeile { display: flex; align-items: center; gap: .5rem; justify-content: space-between; }
+.stand-zeile strong { font-size: 1.05rem; }
+.stand-karte.fertig #stand-text { color: var(--ok); }
+.stand-knoepfe { display: flex; gap: .5rem; margin-top: .8rem; flex-wrap: wrap; }
+.stand-knoepfe .knopf { flex: 1; }
+.gruppe { padding: .35rem 0; }
+.gruppe h3, .neu-punkt h3, .einstellungen-liste h3 { margin: .5rem 1.1rem .3rem; font-size: .78rem; text-transform: uppercase; letter-spacing: .06em; color: var(--text-leise); font-weight: 650; }
+.neu-punkt h3, .einstellungen-liste h3 { margin: 0 0 .4rem; }
+.punkt { display: flex; align-items: center; gap: .75rem; width: 100%; min-height: 50px; padding: .45rem 1.1rem; border: 0; border-top: 1px solid var(--linie);
+  background: none; color: var(--text); font: inherit; text-align: left; cursor: pointer; -webkit-tap-highlight-color: transparent; }
+.gruppe h3 + .punkt { border-top: 0; }
+.punkt .haken { width: 1.55rem; height: 1.55rem; flex: none; border-radius: 50%; box-shadow: inset 0 0 0 2px var(--rand); display: grid; place-items: center; color: transparent; transition: background .12s; }
+.punkt .haken svg { width: 1rem; height: 1rem; }
+.punkt .text { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+.punkt small { color: var(--text-leise); font-size: .78rem; }
+.punkt.gepackt .haken { background: var(--ok); box-shadow: none; color: #fff; }
+.punkt.gepackt .text { color: var(--text-leise); text-decoration: line-through; text-decoration-color: color-mix(in srgb, var(--text-leise) 60%, transparent); }
+.punkt .weg { border: 0; background: var(--linie); color: var(--gefahr); width: 2rem; height: 2rem; border-radius: 50%; font: inherit; font-size: 1rem; cursor: pointer; flex: none; }
+.bearbeiten .punkt { cursor: default; }
+.leer { padding: .8rem 1.1rem; color: var(--text-leise); }
+
+.wer-reihe { display: flex; flex-wrap: wrap; gap: .35rem; margin: .55rem 0 .7rem; }
+.wer { border: 0; background: var(--linie); color: var(--text); border-radius: 999px; padding: .4rem .8rem; font: inherit; font-size: .9rem; min-height: 36px; cursor: pointer; }
+.wer[aria-checked="true"] { background: var(--akzent); color: var(--akzent-text); font-weight: 600; }
+
+.aktionen { display: flex; flex-wrap: wrap; gap: 8px; margin: 12px 0 0; }
+.gefahr { color: var(--gefahr) !important; }
+dialog { border: 0; border-radius: var(--radius); padding: 16px; width: min(520px, 94vw); background: var(--karte); color: var(--text); }
+dialog::backdrop { background: rgb(0 0 0 / .35); }
+dialog h2 { margin-top: 0; text-transform: none; letter-spacing: 0; color: var(--text); font-size: 1.15rem; }
+.hinweis { position: fixed; left: 50%; bottom: max(20px, env(safe-area-inset-bottom)); transform: translateX(-50%); display: flex; align-items: center; gap: .8rem;
+  background: var(--text); color: var(--karte); padding: 10px 10px 10px 16px; border-radius: 999px; z-index: 10; white-space: nowrap; font-size: .92rem; }
+.hinweis button { border: 0; background: color-mix(in srgb, var(--karte) 18%, transparent); color: inherit; font: inherit; font-weight: 650; padding: 6px 12px; border-radius: 999px; cursor: pointer; }
+.hinweis:not(:has(button)) { padding-right: 16px; }
+[hidden] { display: none !important; }
+.balken { display: block; }
+.kopf-knopf { font: inherit; font-size: .9rem; padding: 6px 12px; border-radius: 999px; cursor: pointer; }
+.stand-knoepfe .knopf { white-space: nowrap; }
+#teilen { flex: 0 0 auto; }
+#zuruecksetzen:disabled { opacity: .45; cursor: default; }
