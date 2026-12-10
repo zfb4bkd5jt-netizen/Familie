@@ -8,7 +8,7 @@
 
   // Wie in essen/essen.js: Woche läuft Fr bis Do, LIDL ist die Standardliste.
   const WOCHENBEGINN = 5;
-  const LISTEN = [['lidl', 'LIDL'], ['dm', 'DM'], ['heimweg', 'Heimweg'], ['ikea', 'IKEA'], ['baumarkt', 'Baumarkt'], ['apotheke', 'Apotheke']];
+  const LISTEN = [['lidl', 'LIDL'], ['edeka', 'Edeka'], ['dm', 'DM'], ['heimweg', 'Heimweg'], ['ikea', 'IKEA'], ['baumarkt', 'Baumarkt'], ['apotheke', 'Apotheke']];
   const STANDARDLISTE = 'lidl';
   const BEREICHE = ['Kühlschrank', 'Vorratsschrank', 'Bad', 'Haushalt', 'Hausapotheke'];
 

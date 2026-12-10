@@ -337,6 +337,7 @@
       case 'abgehakt': return `${v.wer} hat ${a} abgehakt`;
       case 'offen': return `${v.wer} hat ${a} wieder offen gesetzt`;
       case 'entfernt': return `${v.wer} hat ${a} von ${l || 'der Liste'} genommen`;
+      case 'geaendert': return `${v.wer} hat ${v.vorher ? '„' + v.vorher + '“' : 'einen Eintrag'} in ${a} geändert`;
       case 'verschoben': return `${v.wer} hat ${a} nach ${l} verschoben`;
       case 'geplant': return `${v.wer} hat ${a} für ${v.tag} geplant (Zutaten auf die Liste)`;
       case 'ungeplant': return `${v.wer} hat ${a} am ${v.tag} aus dem Plan genommen (Zutaten von der Liste)`;
@@ -356,7 +357,73 @@
     return [...tage];
   }
 
-  const EINKAUFSLISTEN = [['lidl', 'LIDL'], ['dm', 'DM'], ['heimweg', 'Heimweg'], ['ikea', 'IKEA'], ['baumarkt', 'Baumarkt'], ['apotheke', 'Apotheke']];
+  // ---------- Einträge ändern ----------
+  // Artikel aus Rezepten lassen sich pro Einkaufswoche ändern oder streichen:
+  // daten.einkauf[k].geaendert = { schluessel: {aus, menge, einheit, name, kategorie} | {aus, weg: true} }.
+  // "aus" ist der Text, den die App vorher gezeigt hat. Ändert sich der Plan (anderes Gericht, mehr Menge),
+  // passt "aus" nicht mehr und die neue Menge gilt wieder.
+  function aenderungenAnwenden(posten, geaendert) {
+    if (!geaendert) return posten;
+    const ergebnis = [];
+    for (const p of posten) {
+      const a = geaendert[p.schluessel];
+      if (!a || p.extra || a.aus !== zutatSchreiben(p)) { ergebnis.push(p); continue; }
+      if (a.weg) continue;
+      ergebnis.push({ ...p, menge: a.menge == null ? null : a.menge, einheit: a.einheit || '', name: a.name, kategorie: a.kategorie || kategorieRaten(a.name), geaendert: true });
+    }
+    return ergebnis;
+  }
+
+  // ---------- Vorschläge beim Tippen ----------
+  // Sammelt Artikelnamen aus allem, was die Familie schon eingetragen hat (zählt am meisten),
+  // aus den Rezepten und dem Vorrat. Ergebnis: [{name, n}], pro Artikel die häufigste Schreibweise.
+  function vorschlagsQuellen(daten, vorrat) {
+    const nachSchluessel = new Map();
+    const zaehle = (name, gewicht) => {
+      name = String(name || '').trim().replace(/\s+/g, ' ');
+      if (!name || name.length > 40 || istGrundvorrat(name)) return;
+      const k = namensSchluessel(name);
+      let e = nachSchluessel.get(k);
+      if (!e) nachSchluessel.set(k, e = { n: 0, schreibweisen: new Map() });
+      e.n += gewicht;
+      e.schreibweisen.set(name, (e.schreibweisen.get(name) || 0) + gewicht);
+    };
+    for (const w of Object.values((daten && daten.einkauf) || {})) {
+      for (const x of (w && w.extra) || []) zaehle(x.name, 3);
+      for (const a of Object.values((w && w.geaendert) || {})) if (a && !a.weg) zaehle(a.name, 3);
+    }
+    for (const g of (daten && daten.gerichte) || []) for (const z of g.zutaten || []) zaehle(z.name, 1);
+    for (const a of (vorrat && vorrat.artikel) || []) zaehle(a.name, 1);
+    return [...nachSchluessel.values()].map(e => ({
+      name: [...e.schreibweisen].sort((a, b) => b[1] - a[1])[0][0], n: e.n
+    }));
+  }
+
+  // Passende Vorschläge zur Eingabe. Eine Menge vorne ("2 Pck Kaf") bleibt erhalten:
+  // [{name: 'Kaffee', text: '2 Pck Kaffee'}]. Wortanfang vor Wortteil, dann häufig vor selten.
+  function vorschlaegeFinden(eingabe, quellen, max = 6) {
+    const roh = String(eingabe || '').replace(/^\s+/, '');
+    const z = zutatLesen(roh);
+    if (!z || !z.name) return [];
+    const q = normalisiere(z.name);
+    if (!q) return [];
+    const vorne = roh.trim().slice(0, roh.trim().length - z.name.length);
+    const treffer = [];
+    for (const v of quellen || []) {
+      const n = normalisiere(v.name);
+      let rang = -1;
+      if (n.startsWith(q)) rang = 0;
+      else if (n.split(/[\s\-/(]+/).some(w => w.startsWith(q))) rang = 1;
+      else if (q.length >= 3 && n.includes(q)) rang = 2;
+      if (rang < 0) continue;
+      if (n === q && v.name === z.name.trim()) continue;   // steht genau so schon da
+      treffer.push({ rang, v });
+    }
+    treffer.sort((a, b) => a.rang - b.rang || b.v.n - a.v.n || a.v.name.length - b.v.name.length || a.v.name.localeCompare(b.v.name, 'de'));
+    return treffer.slice(0, max).map(({ v }) => ({ name: v.name, text: vorne + v.name }));
+  }
+
+  const EINKAUFSLISTEN = [['lidl', 'LIDL'], ['edeka', 'Edeka'], ['dm', 'DM'], ['heimweg', 'Heimweg'], ['ikea', 'IKEA'], ['baumarkt', 'Baumarkt'], ['apotheke', 'Apotheke']];
   // Pro Platz im Plan lässt sich festlegen, welche Zutaten nicht gekauft werden müssen (schon im Haus).
   // plaetze: [{platz: "YYYY-MM-DD|abend", id}], ohne: {platz: [zutatIds]}.
   // Liefert Gerichte (gefilterte Kopien) und ids für einkaufslisteBilden.
@@ -375,7 +442,7 @@
     return { ids, gerichte: kopien };
   }
 
-  const api = { planMitAuswahl, verlaufEintragen, verlaufText, verlaufNachTagen, GAENGE, gangRaten, gangReihenfolge, gangName, nachGaengen, FREITEXT, freitext, alsFreitext, textAufListe, EINKAUFSLISTEN, KATEGORIEN, istGrundvorrat, kategorieRaten, zutatLesen, zutatSchreiben, isoDatum, wochenStart, wochenTage, isoWoche, einkaufslisteBilden, einkaufMitUebertrag, namensSchluessel, eingangLesen, listeAlsText, vorschlagen, normalisiere };
+  const api = { aenderungenAnwenden, vorschlagsQuellen, vorschlaegeFinden, planMitAuswahl, verlaufEintragen, verlaufText, verlaufNachTagen, GAENGE, gangRaten, gangReihenfolge, gangName, nachGaengen, FREITEXT, freitext, alsFreitext, textAufListe, EINKAUFSLISTEN, KATEGORIEN, istGrundvorrat, kategorieRaten, zutatLesen, zutatSchreiben, isoDatum, wochenStart, wochenTage, isoWoche, einkaufslisteBilden, einkaufMitUebertrag, namensSchluessel, eingangLesen, listeAlsText, vorschlagen, normalisiere };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   global.EssenLogik = api;
 })(typeof window !== 'undefined' ? window : globalThis);
