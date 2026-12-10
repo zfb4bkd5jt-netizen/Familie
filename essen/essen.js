@@ -12,7 +12,7 @@
   const TAGNAMEN = ['So', 'Mo', 'Di', 'Mi', 'Do', 'Fr', 'Sa'];
   // Wocheneinkauf ist freitags (Maike, vormittags). Eine Woche läuft deshalb Fr bis Do.
   const WOCHENBEGINN = 5;
-  const LISTEN = [['lidl', 'LIDL'], ['dm', 'DM'], ['heimweg', 'Heimweg'], ['ikea', 'IKEA'], ['baumarkt', 'Baumarkt'], ['apotheke', 'Apotheke']];
+  const LISTEN = L.EINKAUFSLISTEN;
   const STANDARDLISTE = 'lidl';
 
   const $ = sel => document.querySelector(sel);
@@ -323,7 +323,7 @@
       ({ platz: L.isoDatum(d) + '|' + key, id: (daten.plan[L.isoDatum(d)] || {})[key] }))).filter(p => p.id);
     const auswahl = L.planMitAuswahl(plaetze, daten.gerichte, daten.ohne || {});
     const extra = ((daten.einkauf[k] || {}).extra || []).map(x => ({ ...x, gerichte: [], extra: true }));
-    return [...L.einkaufslisteBilden(auswahl.ids, auswahl.gerichte), ...extra];
+    return [...L.aenderungenAnwenden(L.einkaufslisteBilden(auswahl.ids, auswahl.gerichte), (daten.einkauf[k] || {}).geaendert), ...extra];
   }
 
   function wochenBis(k) {
@@ -390,13 +390,13 @@
     }
     const offen = posten.filter(p => !ew.abgehakt[p.pid]).length;
     $('#einkaufsliste').replaceChildren(
-      el('p', { class: 'leise zaehler', text: `${offen} von ${posten.length} offen` }),
+      el('p', { class: 'leise zaehler', text: `${offen} von ${posten.length} offen · lange drücken zum Ändern` }),
       ...[...gruppen].map(([gang, liste]) => el('div', { class: 'karte gruppe' },
         el('h3', { text: L.gangName(gang) }),
         liste.map(p => {
           const herkunft = p.herkunft !== woche() ? 'noch offen vom Einkauf ' + fmtTag(new Date(p.herkunft + 'T00:00')) : '';
           const info = [herkunft, p.gerichte.join(', ')].filter(Boolean).join(' · ');
-          return el('label', { class: 'posten' + (ew.abgehakt[p.pid] ? ' erledigt' : '') + (herkunft ? ' uebertrag' : '') },
+          return langDruecken(el('label', { class: 'posten' + (ew.abgehakt[p.pid] ? ' erledigt' : '') + (herkunft ? ' uebertrag' : '') },
             el('input', { type: 'checkbox', checked: !!ew.abgehakt[p.pid], onchange: e => {
               if (e.target.checked) ew.abgehakt[p.pid] = true; else delete ew.abgehakt[p.pid];
               merken(woche(), { art: e.target.checked ? 'abgehakt' : 'offen', artikel: L.zutatSchreiben(p), liste: p.liste });
@@ -412,7 +412,7 @@
               merken(woche(), { art: 'entfernt', artikel: L.zutatSchreiben(p), liste: p.liste });
               delete ew.abgehakt[p.pid]; speichern(); zeigeEinkauf();
             } }) : null
-          );
+          ), () => aendernFragen(p));
         })
       ))
     );
@@ -460,14 +460,125 @@
     hinweis(`Auf ${listenName(ziel)} verschoben`);
   });
 
-  $('#extra-form').addEventListener('submit', e => {
-    e.preventDefault();
-    const z = L.zutatLesen($('#extra-eingabe').value);
+  function extraEintragen(text) {
+    const z = L.zutatLesen(text);
     if (!z) return;
     const id = neueId();
     einkaufWoche().extra.push({ id, ...z, schluessel: 'extra|' + id, liste: aktuelleListe });
     merken(woche(), { art: 'dazu', artikel: L.zutatSchreiben(z), liste: aktuelleListe });
     $('#extra-eingabe').value = '';
+    zeigeVorschlaege($('#extra-eingabe'), $('#vorschlaege'));
+    speichern(); zeigeEinkauf();
+  }
+  $('#extra-form').addEventListener('submit', e => { e.preventDefault(); extraEintragen($('#extra-eingabe').value); });
+
+  // ---------- Vorschläge beim Tippen ----------
+  // Aus allem, was schon mal auf einer Liste stand, aus Rezepten und Vorrat. Ein Tipp übernimmt den Namen,
+  // damit Artikel immer gleich heißen. Die Tastatur bleibt dabei offen (pointerdown ohne Fokuswechsel).
+  let quellen = null;
+  const vorschlagsQuellen = () => quellen || (quellen = L.vorschlagsQuellen(daten, Familie.laden('familie.vorrat.v1', null)));
+  function zeigeVorschlaege(eingabe, box, beiWahl) {
+    const liste = eingabe.value.trim() ? L.vorschlaegeFinden(eingabe.value, vorschlagsQuellen(), 8) : [];
+    box.hidden = !liste.length;
+    box.replaceChildren(...liste.map(v => el('button', {
+      type: 'button', class: 'vorschlag-chip', text: v.name, 'aria-label': 'Vorschlag ' + v.text,
+      onpointerdown: e => e.preventDefault(), onmousedown: e => e.preventDefault(),
+      onclick: () => {
+        if (beiWahl) beiWahl(v.text);
+        else { eingabe.value = v.text; zeigeVorschlaege(eingabe, box, beiWahl); }
+        eingabe.focus();
+      }
+    })));
+  }
+  $('#extra-eingabe').addEventListener('input', e => zeigeVorschlaege(e.target, $('#vorschlaege'), extraEintragen));
+  $('#extra-eingabe').addEventListener('focus', () => { quellen = null; });
+  $('#extra-eingabe').addEventListener('keydown', e => { if (e.key === 'Escape') { e.target.value = ''; zeigeVorschlaege(e.target, $('#vorschlaege')); } });
+  $('#aendern-eingabe').addEventListener('input', e => zeigeVorschlaege(e.target, $('#aendern-vorschlaege')));
+
+  // ---------- Eintrag ändern (lange drücken) ----------
+  // Lange drücken (ca. ½ s) auf eine Zeile öffnet "Eintrag ändern". iPhone: kein Text-Markieren/Menü
+  // (CSS), Android/Samsung: contextmenu wird abgefangen. Der Klick nach dem Loslassen wird geschluckt,
+  // damit kein Haken gesetzt wird und im Dialog nichts aus Versehen angetippt wird.
+  let klickSchluckenBis = 0;
+  document.addEventListener('click', e => {
+    if (Date.now() < klickSchluckenBis) { e.preventDefault(); e.stopPropagation(); }
+  }, true);
+  function langDruecken(zeile, fn) {
+    let timer = null, scharf = false, x = 0, y = 0;
+    const ab = () => { clearTimeout(timer); timer = null; scharf = false; zeile.classList.remove('gedrueckt'); };
+    const ausloesen = () => {
+      ab();
+      klickSchluckenBis = Date.now() + 600;
+      fn();
+    };
+    zeile.addEventListener('pointerdown', e => {
+      if (e.button > 0) return;
+      ab(); x = e.clientX; y = e.clientY;
+      timer = setTimeout(() => {
+        timer = null; scharf = true; zeile.classList.add('gedrueckt');
+        if (navigator.vibrate) navigator.vibrate(12);
+      }, 450);
+    });
+    zeile.addEventListener('pointermove', e => {
+      if (timer && Math.hypot(e.clientX - x, e.clientY - y) > 10) ab();
+    });
+    // Geöffnet wird beim Loslassen: dann darf das iPhone die Tastatur fürs Textfeld zeigen.
+    zeile.addEventListener('pointerup', () => { if (scharf) ausloesen(); else ab(); });
+    zeile.addEventListener('pointercancel', () => { if (scharf) ausloesen(); else ab(); });
+    zeile.addEventListener('contextmenu', e => {
+      e.preventDefault();
+      if (!$('#aendern-dialog').open) { if (scharf || !timer) ausloesen(); }
+    });
+    return zeile;
+  }
+
+  let zuAendern = null;
+  function aendernFragen(p) {
+    if ($('#aendern-dialog').open) return;
+    zuAendern = p;
+    const text = L.zutatSchreiben(p);
+    const info = [p.extra ? '' : 'aus dem Wochenplan (' + p.gerichte.join(', ') + ')',
+      p.herkunft !== woche() ? 'noch offen vom Einkauf ' + fmtTag(new Date(p.herkunft + 'T00:00')) : ''].filter(Boolean).join(' · ');
+    $('#aendern-info').textContent = ('Steht auf ' + listenName(p.liste) + (info ? ', ' + info : '') + '.').replace(/\.\.$/, '.');
+    $('#aendern-weg').textContent = p.extra ? 'Löschen' : 'Diese Woche nicht kaufen';
+    const eingabe = $('#aendern-eingabe');
+    eingabe.value = text;
+    zeigeVorschlaege(eingabe, $('#aendern-vorschlaege'));
+    $('#aendern-vorschlaege').hidden = true;
+    $('#aendern-dialog').returnValue = '';
+    quellen = null;
+    $('#aendern-dialog').showModal();
+    eingabe.focus();
+  }
+  $('#aendern-eingabe').addEventListener('keydown', e => {
+    if (e.key === 'Enter') { e.preventDefault(); $('#aendern-dialog').close('ok'); }
+  });
+  $('#aendern-dialog').addEventListener('close', () => {
+    const p = zuAendern, wahl = $('#aendern-dialog').returnValue;
+    zuAendern = null;
+    if (!p || (wahl !== 'ok' && wahl !== 'weg')) return;
+    const ew = einkaufWoche(p.herkunft), alt = L.zutatSchreiben(p);
+    const z = wahl === 'ok' ? L.zutatLesen($('#aendern-eingabe').value) : null;
+    if (wahl === 'ok' && (!z || L.zutatSchreiben(z) === alt)) return;
+    if (p.extra) {
+      if (wahl === 'weg') ew.extra = ew.extra.filter(x => x.id !== p.id);
+      else Object.assign(ew.extra.find(x => x.id === p.id) || {}, { menge: z.menge, einheit: z.einheit, name: z.name, kategorie: z.kategorie });
+    } else {
+      // "aus" = Text vom Rezept ohne Änderung, damit eine spätere Planänderung wieder gilt.
+      const vorher = (ew.geaendert || {})[p.schluessel];
+      const aus = p.geaendert && vorher ? vorher.aus : alt;
+      ew.geaendert = ew.geaendert || {};
+      ew.geaendert[p.schluessel] = wahl === 'weg' ? { aus, weg: true }
+        : { aus, menge: z.menge, einheit: z.einheit, name: z.name, kategorie: z.kategorie };
+    }
+    if (wahl === 'weg') {
+      delete einkaufWoche().abgehakt[p.pid];
+      merken(woche(), { art: 'entfernt', artikel: alt, liste: p.liste });
+      hinweis(p.extra ? `„${alt}“ gelöscht` : `„${alt}“ diese Woche nicht kaufen`);
+    } else {
+      merken(woche(), { art: 'geaendert', artikel: L.zutatSchreiben(z), vorher: alt, liste: p.liste });
+      hinweis('Geändert');
+    }
     speichern(); zeigeEinkauf();
   });
 

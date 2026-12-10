@@ -239,3 +239,53 @@ test('Zutaten, die schon im Haus sind, nicht einkaufen', () => {
   const teil = L.planMitAuswahl(plaetze, g, { '2026-12-05|abend': ['z0'], '2026-12-06|abend': ['z0', 'z1'] });
   assert.deepEqual(L.einkaufslisteBilden(teil.ids, teil.gerichte).map(L.zutatSchreiben), ['1 Zwiebel']);
 });
+
+test('Edeka ist eine eigene Einkaufsliste, auch per „edeka:“', () => {
+  assert.ok(L.EINKAUFSLISTEN.some(([id, name]) => id === 'edeka' && name === 'Edeka'));
+  const { liste, posten } = L.eingangLesen('Edeka: Milch', L.EINKAUFSLISTEN.map(([id]) => id));
+  assert.equal(liste, 'edeka');
+  assert.equal(posten[0].name, 'Milch');
+});
+
+test('Änderungen an Rezept-Artikeln: ändern, streichen, veraltet', () => {
+  const posten = [
+    { schluessel: 'hackfleisch|g', name: 'Hackfleisch', menge: 500, einheit: 'g', gerichte: ['Chili'] },
+    { schluessel: 'zwiebel|', name: 'Zwiebeln', menge: 2, einheit: '', gerichte: ['Chili'] },
+    { schluessel: 'paprika|', name: 'Paprika', menge: 1, einheit: '', gerichte: ['Chili'] }
+  ];
+  const geaendert = {
+    'hackfleisch|g': { aus: '500 g Hackfleisch', menge: 1, einheit: 'kg', name: 'Rinderhack' },
+    'zwiebel|': { aus: '2 Zwiebeln', weg: true },
+    'paprika|': { aus: '3 Paprika', weg: true }   // Plan hat sich geändert: gilt nicht mehr
+  };
+  const r = L.aenderungenAnwenden(posten, geaendert);
+  assert.deepEqual(r.map(L.zutatSchreiben), ['1 kg Rinderhack', '1 Paprika']);
+  assert.equal(r[0].schluessel, 'hackfleisch|g');   // Haken bleiben erhalten
+  assert.equal(r[0].kategorie, 'Fleisch & Fisch');
+  assert.equal(L.aenderungenAnwenden(posten, undefined), posten);
+});
+
+test('Vorschläge beim Tippen: eigene Einträge zuerst, Menge bleibt', () => {
+  const daten = {
+    einkauf: {
+      '2026-11-27': { extra: [{ name: 'Milch' }, { name: 'Kaffee' }] },
+      '2026-12-04': { extra: [{ name: 'Milch' }, { name: 'milch' }], geaendert: { x: { name: 'Mandelmilch' } } }
+    },
+    gerichte: [{ zutaten: [{ name: 'Milch' }, { name: 'Mehl' }, { name: 'Salz' }, { name: 'Kokosmilch' }] }]
+  };
+  const vorrat = { artikel: [{ name: 'Kaffeebohnen' }, { name: 'Zahnpasta' }] };
+  const q = L.vorschlagsQuellen(daten, vorrat);
+  assert.equal(q.filter(v => L.namensSchluessel(v.name) === 'milch').length, 1);
+  assert.equal(q.find(v => L.namensSchluessel(v.name) === 'milch').name, 'Milch');
+  assert.ok(!q.some(v => v.name === 'Salz'));   // Grundvorrat nicht
+  assert.deepEqual(L.vorschlaegeFinden('m', q).map(v => v.name), ['Milch', 'Mandelmilch', 'Mehl']);
+  assert.deepEqual(L.vorschlaegeFinden('milch', q).map(v => v.name), ['Milch', 'Mandelmilch', 'Kokosmilch']);
+  assert.deepEqual(L.vorschlaegeFinden('2 Pck kaf', q), [{ name: 'Kaffee', text: '2 Pck Kaffee' }, { name: 'Kaffeebohnen', text: '2 Pck Kaffeebohnen' }]);
+  assert.deepEqual(L.vorschlaegeFinden('Zahnpasta', q), []);
+  assert.deepEqual(L.vorschlaegeFinden('  ', q), []);
+});
+
+test('Verlauf: Änderung als Satz', () => {
+  assert.equal(L.verlaufText({ art: 'geaendert', artikel: '1 kg Rinderhack', vorher: '500 g Hackfleisch', wer: 'Maike' }),
+    'Maike hat „500 g Hackfleisch“ in „1 kg Rinderhack“ geändert');
+});

@@ -51,6 +51,7 @@
         <input id="extra-eingabe" placeholder="Noch etwas, z. B. 1 Pck Kaffee" autocomplete="off">
         <button class="knopf">+</button>
       </form>
+      <div id="vorschlaege" class="vorschlaege" hidden aria-label="Vorschläge"></div>
       <div id="einkaufsliste"></div>
       <div class="aktionen">
         <button class="knopf" id="teilen">Liste teilen</button>
@@ -107,6 +108,20 @@
       <div class="aktionen">
         <button class="knopf" value="ok">Übernehmen</button>
         <button class="knopf zweit" value="">Abbrechen</button>
+      </div>
+    </form>
+  </dialog>
+
+  <dialog id="aendern-dialog">
+    <form method="dialog">
+      <h2>Eintrag ändern</h2>
+      <input id="aendern-eingabe" autocomplete="off" enterkeyhint="done" aria-label="Menge und Artikel">
+      <div id="aendern-vorschlaege" class="vorschlaege" hidden aria-label="Vorschläge"></div>
+      <p class="leise" id="aendern-info"></p>
+      <div class="aktionen">
+        <button class="knopf" value="ok">Speichern</button>
+        <button class="knopf zweit" value="">Abbrechen</button>
+        <button class="knopf zweit gefahr" value="weg" id="aendern-weg">Löschen</button>
       </div>
     </form>
   </dialog>
