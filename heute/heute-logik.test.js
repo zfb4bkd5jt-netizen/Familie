@@ -85,6 +85,10 @@ test("Schultermine erscheinen am Tag, Vorbereitung am Vortag", () => {
   assert.ok(ids("2027-02-04").includes("schule-2027-02-04"));
   assert.strictEqual(L.hinweise("2026-12-01").length, 0);              // Vorlesewettbewerb nur Klasse 2–4
   assert.ok(L.hinweise("2026-12-17").some(h => /Kuchen-Waffel/.test(h.text)));
+  assert.ok(L.hinweise("2026-12-18").some(h => /Fundsachen/.test(h.text)));      // Elternbrief 10.12.
+  assert.ok(ids("2026-12-21").includes("schule-vorher-2026-12-22"));
+  assert.ok(ids("2026-12-22").includes("schule-2026-12-22"));
+  assert.ok(L.inFerien("2026-12-23") && !L.inFerien("2026-12-22"));
 });
 test("Schultermine liegen an Schultagen und sind sortiert", () => {
   L.SCHULTERMINE.forEach((t, i) => {
