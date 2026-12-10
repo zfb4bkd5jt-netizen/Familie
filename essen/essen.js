@@ -173,8 +173,8 @@
       return el('div', { class: 'karte tag' + (iso === heuteIso ? ' heute' : '') },
         el('div', { class: 'tagname' }, el('strong', { text: TAGNAMEN[d.getDay()] }), el('span', { class: 'leise', text: fmt(d) })),
         el('div', { class: 'mahlzeiten' + (daten.nachmittag ? ' mit-nachmittag' : '') }, mahlzeitenAm(d).map(([key, label]) =>
-          el('label', { class: 'mahlzeit' }, el('span', { class: 'leise', text: label }),
-            platzFeld(iso, eintrag[key], `${TAGNAMEN[d.getDay()]} ${label}`, key, sortiert))))
+          platzZeile(el('label', { class: 'mahlzeit' }, el('span', { class: 'leise', text: label }),
+            platzFeld(iso, eintrag[key], `${TAGNAMEN[d.getDay()]} ${label}`, key, sortiert)), iso, key)))
       );
     }));
   }
@@ -202,14 +202,15 @@
       el('option', { value: FREI, text: '✏️ Eigener Text …' }),
       sortiert.map(g => el('option', { value: g.id, selected: wert === g.id, text: g.name + (g.schnell ? ' ⚡' : '') })));
     const g = wert && gericht(wert);
-    if (!g || !kaufbar(g).length) return auswahl;
+    if (!g) return auswahl;
+    if (!kaufbar(g).length) return el('span', { class: 'platz-mit-korb' }, auswahl, mehrKnopf(iso, key, name));
     const alle = kaufbar(g).length, weg = ((daten.ohne || {})[iso + '|' + key] || []).length;
     const knopf = el('button', {
       type: 'button', class: 'korb' + (weg ? (weg >= alle ? ' nichts' : ' teil') : ''),
       title: 'Was muss eingekauft werden?', 'aria-label': `${name}: Zutaten für die Einkaufsliste wählen`,
       onclick: e => { e.preventDefault(); einkaufFragen(iso, key); }
     }, '🛒', weg ? el('small', { text: weg >= alle ? '0' : `${alle - weg}/${alle}` }) : null);
-    return el('span', { class: 'platz-mit-korb' }, auswahl, knopf);
+    return el('span', { class: 'platz-mit-korb' }, auswahl, knopf, mehrKnopf(iso, key, name));
   }
 
   function freitextFeld(iso, key, name, text) {
@@ -225,8 +226,117 @@
       }
     });
     return el('span', { class: 'freitext' }, el('span', { class: 'freitext-stift', 'aria-hidden': 'true', text: '✏️' }), eingabe,
-      el('button', { type: 'button', class: 'freitext-weg', title: 'Wieder Rezept wählen', 'aria-label': 'Eigenen Text entfernen', onmousedown: e => e.preventDefault(), onclick: e => { e.preventDefault(); zurueck(); } }, '×'));
+      el('button', { type: 'button', class: 'freitext-weg', title: 'Wieder Rezept wählen', 'aria-label': 'Eigenen Text entfernen', onmousedown: e => e.preventDefault(), onclick: e => { e.preventDefault(); zurueck(); } }, '×'),
+      text ? mehrKnopf(iso, key, name) : null);
   }
+
+  // ---------- Geplantes Essen verschieben oder löschen ----------
+  // „⋯“ neben dem Gericht oder lange auf die Zeile drücken (wie auf der Einkaufsliste) öffnet das Menü.
+  // Die Einkaufsliste rechnet sich aus dem Plan: Verschieben nimmt die Zutaten mit, Löschen nimmt sie weg.
+  const mahlzeitName = key => (MAHLZEITEN.find(([k]) => k === key) || [, key])[1];
+  const anzeigeName = wert => { const t = L.freitext(wert); if (t != null) return t; const g = gericht(wert); return g ? g.name : ''; };
+  function mehrKnopf(iso, key, name) {
+    return el('button', { type: 'button', class: 'mehr', title: 'Verschieben oder löschen', 'aria-label': `${name}: verschieben oder löschen`,
+      onmousedown: e => e.preventDefault(), onclick: e => { e.preventDefault(); platzMenue(iso, key); } }, '⋯');
+  }
+  function platzZeile(zeile, iso, key) {
+    if ((daten.plan[iso] || {})[key] == null) return zeile;
+    zeile.classList.add('belegt');
+    return langDruecken(zeile, () => platzMenue(iso, key), 'select, input, button');
+  }
+
+  let imPlatz = null, zielStart = null;
+  function platzMenue(iso, key) {
+    const wert = (daten.plan[iso] || {})[key];
+    if (wert == null || $('#platz-dialog').open) return;
+    if (document.activeElement && document.activeElement.blur) document.activeElement.blur();
+    imPlatz = { iso, key, wert };
+    const g = gericht(wert);
+    $('#platz-titel').textContent = anzeigeName(wert);
+    $('#platz-tag').textContent = tagText(iso) + ', ' + mahlzeitName(key);
+    $('#platz-einkauf').hidden = !(g && kaufbar(g).length);
+    $('#platz-wahl').hidden = false;
+    $('#platz-ziel').hidden = true;
+    $('#platz-loeschen-frage').hidden = true;
+    $('#platz-dialog').returnValue = '';
+    $('#platz-dialog').showModal();
+  }
+
+  $('#platz-verschieben').addEventListener('click', () => {
+    zielStart = wocheVon(new Date(imPlatz.iso + 'T00:00'));
+    $('#platz-wahl').hidden = true;
+    $('#platz-ziel').hidden = false;
+    zeigeZiele();
+  });
+  $('#ziel-zurueck').addEventListener('click', () => { zielStart.setDate(zielStart.getDate() - 7); zeigeZiele(); });
+  $('#ziel-vor').addEventListener('click', () => { zielStart.setDate(zielStart.getDate() + 7); zeigeZiele(); });
+
+  // Alle Plätze einer Woche zur Auswahl. Belegte zeigen, was dort steht: Antippen tauscht die beiden.
+  function zeigeZiele() {
+    const t = L.wochenTage(zielStart), heuteIso = L.isoDatum(new Date());
+    $('#ziel-titel').textContent = `${fmtTag(t[0])} – ${fmtTag(t[6])}`;
+    $('#ziel-tage').replaceChildren(...t.map(d => {
+      const iso = L.isoDatum(d);
+      return el('div', { class: 'ziel-tag' + (iso === heuteIso ? ' heute' : '') },
+        el('div', { class: 'ziel-tagname' }, el('strong', { text: TAGNAMEN[d.getDay()] }), el('span', { class: 'leise', text: fmt(d) })),
+        el('div', { class: 'ziel-plaetze' }, mahlzeitenAm(d).map(([key, label]) => {
+          const hier = iso === imPlatz.iso && key === imPlatz.key;
+          const dort = (daten.plan[iso] || {})[key];
+          return el('button', { type: 'button', class: 'ziel' + (hier ? ' hier' : dort != null ? ' belegt' : ''), disabled: hier,
+            'aria-label': `${TAGNAMEN[d.getDay()]} ${fmt(d)} ${label}` + (hier ? ' (hier steht es jetzt)' : dort != null ? `, tauschen mit ${anzeigeName(dort)}` : ', frei'),
+            onclick: () => verschieben(iso, key) },
+          el('small', { text: label }),
+          el('span', { text: hier ? 'hier' : dort != null ? '⇄ ' + anzeigeName(dort) : 'frei' }));
+        })));
+    }));
+  }
+
+  function verschieben(iso, key) {
+    const von = imPlatz;
+    const r = L.platzVerschieben(daten, { iso: von.iso, key: von.key }, { iso, key }, { wochenbeginn: WOCHENBEGINN });
+    $('#platz-dialog').close();
+    if (!r) return;
+    const name = anzeigeName(r.verschoben);
+    const kVon = L.isoDatum(wocheVon(new Date(von.iso + 'T00:00'))), kNach = L.isoDatum(wocheVon(new Date(iso + 'T00:00')));
+    const nach = tagText(iso) + (key === 'abend' ? '' : ' ' + mahlzeitName(key));
+    merken(kVon, { art: 'umgeplant', artikel: name, tag: tagText(von.iso), nach });
+    if (kNach !== kVon) merken(kNach, { art: 'umgeplant', artikel: name, tag: tagText(von.iso), nach });
+    if (r.getauscht != null && kNach !== kVon) {
+      const anderes = anzeigeName(r.getauscht);
+      merken(kNach, { art: 'umgeplant', artikel: anderes, tag: tagText(iso), nach: tagText(von.iso) });
+      merken(kVon, { art: 'umgeplant', artikel: anderes, tag: tagText(iso), nach: tagText(von.iso) });
+    }
+    speichern(); zeigeWoche();
+    let text = `${name} steht jetzt am ${nach}` + (r.getauscht != null ? `, ${anzeigeName(r.getauscht)} am ${tagText(von.iso)}` : '');
+    if (kNach !== kVon && gericht(r.verschoben)) text += r.schonImHaus.length
+      ? ` · schon gekauft: ${r.schonImHaus.join(', ')}` : ' · Zutaten sind mit in die andere Einkaufswoche gewandert';
+    hinweis(text);
+  }
+
+  $('#platz-einkauf').addEventListener('click', () => {
+    const { iso, key } = imPlatz;
+    $('#platz-dialog').close();
+    einkaufFragen(iso, key);
+  });
+
+  $('#platz-loeschen').addEventListener('click', () => {
+    const { iso, key, wert } = imPlatz, g = gericht(wert);
+    const weg = new Set((daten.ohne || {})[iso + '|' + key] || []);
+    const n = g ? kaufbar(g).filter(z => !weg.has(z.id)).length : 0;
+    $('#platz-loeschen-text').textContent = n
+      ? `${n === 1 ? 'Die Zutat dafür kommt' : `Die ${n} Zutaten dafür kommen`} von der Einkaufsliste. Was ihr selbst eingetragen habt, bleibt.`
+      : 'Auf der Einkaufsliste ändert sich nichts.';
+    $('#platz-wahl').hidden = true;
+    $('#platz-loeschen-frage').hidden = false;
+  });
+  $('#platz-loeschen-ja').addEventListener('click', () => {
+    const { iso, key, wert } = imPlatz;
+    $('#platz-dialog').close();
+    setzePlan(iso, key, '');
+    zeigeWoche();
+    hinweis(`${anzeigeName(wert)} gelöscht` + (gericht(wert) ? ', Zutaten sind von der Liste' : ''));
+  });
+  $('#platz-dialog').addEventListener('close', () => { imPlatz = null; });
 
   // Verlauf der Einkaufswoche, zu der ein Datum gehört (Fr–Do)
   const wer = () => Familie.ich();
@@ -234,15 +344,15 @@
   const tagText = iso => { const d = new Date(iso + 'T00:00'); return TAGNAMEN[d.getDay()] + ' ' + fmt(d); };
 
   function setzePlan(iso, key, id) {
-    const e = daten.plan[iso] || {};
     // Nur Rezepte bringen Zutaten auf die Liste; Freitext ("Essen bei Oma") nicht.
-    const alt = e[key] && gericht(e[key]), neu = id && gericht(id);
+    const vorher = (daten.plan[iso] || {})[key];
+    const alt = vorher && gericht(vorher), neu = id && gericht(id);
     const k = L.isoDatum(wocheVon(new Date(iso + 'T00:00')));
     if (alt && alt !== neu) merken(k, { art: 'ungeplant', artikel: alt.name, tag: tagText(iso) });
     if (neu && alt !== neu) merken(k, { art: 'geplant', artikel: neu.name, tag: tagText(iso) });
-    if (e[key] !== id && daten.ohne) delete daten.ohne[iso + '|' + key];
-    if (id) e[key] = id; else delete e[key];
-    if (Object.keys(e).length) daten.plan[iso] = e; else delete daten.plan[iso];
+    // Alter Eintrag raus: Auswahl „nicht kaufen“ weg, Haken für nicht mehr gebrauchte Zutaten weg.
+    if (vorher != null && vorher !== id) L.platzLoeschen(daten, iso, key, { wochenbeginn: WOCHENBEGINN });
+    if (id) { const e = daten.plan[iso] || (daten.plan[iso] = {}); e[key] = id; }
     speichern();
   }
 
@@ -503,7 +613,7 @@
   document.addEventListener('click', e => {
     if (Date.now() < klickSchluckenBis) { e.preventDefault(); e.stopPropagation(); }
   }, true);
-  function langDruecken(zeile, fn) {
+  function langDruecken(zeile, fn, ausser) {
     let timer = null, scharf = false, x = 0, y = 0;
     const ab = () => { clearTimeout(timer); timer = null; scharf = false; zeile.classList.remove('gedrueckt'); };
     const ausloesen = () => {
@@ -513,6 +623,7 @@
     };
     zeile.addEventListener('pointerdown', e => {
       if (e.button > 0) return;
+      if (ausser && e.target.closest(ausser)) { ab(); return; }
       ab(); x = e.clientX; y = e.clientY;
       timer = setTimeout(() => {
         timer = null; scharf = true; zeile.classList.add('gedrueckt');
@@ -527,7 +638,8 @@
     zeile.addEventListener('pointercancel', () => { if (scharf) ausloesen(); else ab(); });
     zeile.addEventListener('contextmenu', e => {
       e.preventDefault();
-      if (!$('#aendern-dialog').open) { if (scharf || !timer) ausloesen(); }
+      if (ausser && e.target.closest(ausser)) return;
+      if (!$('#aendern-dialog').open && !$('#platz-dialog').open) { if (scharf || !timer) ausloesen(); }
     });
     return zeile;
   }

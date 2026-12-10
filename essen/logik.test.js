@@ -289,3 +289,94 @@ test('Verlauf: Änderung als Satz', () => {
   assert.equal(L.verlaufText({ art: 'geaendert', artikel: '1 kg Rinderhack', vorher: '500 g Hackfleisch', wer: 'Maike' }),
     'Maike hat „500 g Hackfleisch“ in „1 kg Rinderhack“ geändert');
 });
+
+// ---------- Geplantes Essen verschieben und löschen ----------
+function planDaten() {
+  return {
+    gerichte: [
+      { id: 'chili', name: 'Chili', zutaten: [{ id: 'z0', menge: 500, einheit: 'g', name: 'Hackfleisch' }, { id: 'z1', menge: 2, einheit: '', name: 'Zwiebeln' }, { id: 'z2', menge: null, einheit: '', name: 'Salz' }] },
+      { id: 'suppe', name: 'Suppe', zutaten: [{ id: 'z0', menge: 1, einheit: '', name: 'Zwiebel' }, { id: 'z1', menge: 1, einheit: 'kg', name: 'Kartoffeln' }] }
+    ],
+    plan: { '2026-12-14': { abend: 'chili' }, '2026-12-15': { abend: 'suppe' } },   // Mo, Di (Woche ab Fr 11.12.)
+    einkauf: { '2026-12-11': { abgehakt: {}, extra: [{ id: 'x', name: 'Milch', schluessel: 'extra|x' }] } }
+  };
+}
+const FR = { wochenbeginn: 5 };
+const listeDerWoche = (d, k) => {
+  const plaetze = L.wochenTage(new Date(k + 'T00:00')).flatMap(t => Object.entries(d.plan[L.isoDatum(t)] || {})
+    .map(([key, id]) => ({ platz: L.isoDatum(t) + '|' + key, id })));
+  const a = L.planMitAuswahl(plaetze, d.gerichte, d.ohne || {});
+  return L.einkaufslisteBilden(a.ids, a.gerichte).map(L.zutatSchreiben);
+};
+
+test('Verschieben in derselben Woche: Liste bleibt gleich, Auswahl zieht mit', () => {
+  const d = planDaten();
+  d.ohne = { '2026-12-14|abend': ['z1'] };
+  d.einkauf['2026-12-11'].abgehakt['hackfleisch|g'] = true;
+  const vorher = listeDerWoche(d, '2026-12-11');
+  const r = L.platzVerschieben(d, { iso: '2026-12-14', key: 'abend' }, { iso: '2026-12-16', key: 'abend' }, FR);
+  assert.equal(r.verschoben, 'chili');
+  assert.equal(d.plan['2026-12-14'], undefined);
+  assert.equal(d.plan['2026-12-16'].abend, 'chili');
+  assert.deepEqual(d.ohne, { '2026-12-16|abend': ['z1'] });
+  assert.deepEqual(listeDerWoche(d, '2026-12-11'), vorher);
+  assert.ok(d.einkauf['2026-12-11'].abgehakt['hackfleisch|g']);   // Haken bleibt
+});
+
+test('Verschieben in die nächste Woche: Artikel wandern mit, Gekauftes nicht doppelt', () => {
+  const d = planDaten();
+  d.einkauf['2026-12-11'].abgehakt['hackfleisch|g'] = true;    // schon gekauft
+  const r = L.platzVerschieben(d, { iso: '2026-12-14', key: 'abend' }, { iso: '2026-12-19', key: 'abend' }, FR);  // Sa der Folgewoche
+  assert.deepEqual(r.schonImHaus, ['Hackfleisch']);
+  assert.deepEqual(d.ohne, { '2026-12-19|abend': ['z0'] });
+  assert.deepEqual(listeDerWoche(d, '2026-12-18'), ['2 Zwiebeln']);        // Hack ist schon da
+  assert.deepEqual(listeDerWoche(d, '2026-12-11'), ['1 kg Kartoffeln', '1 Zwiebel']);
+  assert.equal(d.einkauf['2026-12-11'].abgehakt['hackfleisch|g'], undefined);   // alter Haken weg
+  assert.equal(d.einkauf['2026-12-11'].extra.length, 1);                     // Milch bleibt
+});
+
+test('Verschieben: gemeinsamer Artikel bleibt abgehakt, Übertrag zählt als gekauft', () => {
+  const d = planDaten();
+  d.einkauf['2026-12-11'].abgehakt['zwiebel|'] = true;   // Zwiebeln für Chili und Suppe gekauft
+  d.einkauf['2026-12-18'] = { abgehakt: { '2026-12-11>kartoffel|g': true }, extra: [] };   // Kartoffeln erst in der Folgewoche gekauft
+  const r = L.platzVerschieben(d, { iso: '2026-12-15', key: 'abend' }, { iso: '2026-12-21', key: 'abend' }, FR);
+  assert.deepEqual(r.schonImHaus.sort(), ['Kartoffeln', 'Zwiebel']);
+  assert.ok(d.einkauf['2026-12-11'].abgehakt['zwiebel|']);              // Chili braucht noch Zwiebeln
+  assert.equal(d.einkauf['2026-12-18'].abgehakt['2026-12-11>kartoffel|g'], undefined);
+  assert.deepEqual(listeDerWoche(d, '2026-12-18'), []);
+});
+
+test('Verschieben auf belegten Platz tauscht, Freitext und Nachmittag gehen auch', () => {
+  const d = planDaten();
+  d.ohne = { '2026-12-15|abend': ['z1'] };
+  d.plan['2026-12-15'].nachmittag = 'text:Kuchen bei Oma';
+  const r = L.platzVerschieben(d, { iso: '2026-12-14', key: 'abend' }, { iso: '2026-12-15', key: 'abend' }, FR);
+  assert.equal(r.getauscht, 'suppe');
+  assert.equal(d.plan['2026-12-14'].abend, 'suppe');
+  assert.equal(d.plan['2026-12-15'].abend, 'chili');
+  assert.deepEqual(d.ohne, { '2026-12-14|abend': ['z1'] });
+  L.platzVerschieben(d, { iso: '2026-12-15', key: 'nachmittag' }, { iso: '2026-12-13', key: 'mittag' }, FR);
+  assert.equal(d.plan['2026-12-13'].mittag, 'text:Kuchen bei Oma');
+  assert.equal(d.plan['2026-12-15'].nachmittag, undefined);
+  assert.equal(L.platzVerschieben(d, { iso: '2026-12-01', key: 'abend' }, { iso: '2026-12-02', key: 'abend' }, FR), null);
+});
+
+test('Löschen: Zutaten weg von der Liste, eigene Artikel bleiben', () => {
+  const d = planDaten();
+  d.ohne = { '2026-12-14|abend': ['z1'] };
+  d.einkauf['2026-12-11'].abgehakt = { 'hackfleisch|g': true, 'zwiebel|': true, 'extra|x': true };
+  d.einkauf['2026-12-11'].geaendert = { 'hackfleisch|g': { aus: '500 g Hackfleisch', menge: 1, einheit: 'kg', name: 'Rinderhack' } };
+  assert.equal(L.platzLoeschen(d, '2026-12-14', 'abend', FR), 'chili');
+  assert.equal(d.plan['2026-12-14'], undefined);
+  assert.equal(d.ohne['2026-12-14|abend'], undefined);
+  assert.deepEqual(listeDerWoche(d, '2026-12-11'), ['1 kg Kartoffeln', '1 Zwiebel']);
+  assert.deepEqual(d.einkauf['2026-12-11'].abgehakt, { 'zwiebel|': true, 'extra|x': true });   // Suppe braucht Zwiebel
+  assert.deepEqual(d.einkauf['2026-12-11'].geaendert, {});
+  assert.equal(d.einkauf['2026-12-11'].extra.length, 1);
+  assert.equal(L.platzLoeschen(d, '2026-12-14', 'abend', FR), null);
+});
+
+test('Verlauf: verschoben als Satz', () => {
+  assert.equal(L.verlaufText({ art: 'umgeplant', artikel: 'Chili', tag: 'Mo 14.12.', nach: 'Mi 16.12.', wer: 'Maike' }),
+    'Maike hat „Chili“ von Mo 14.12. auf Mi 16.12. verschoben');
+});

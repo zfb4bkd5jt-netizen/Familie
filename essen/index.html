@@ -112,6 +112,33 @@
     </form>
   </dialog>
 
+  <dialog id="platz-dialog">
+    <form method="dialog">
+      <h2 id="platz-titel">Gericht</h2>
+      <p class="leise" id="platz-tag"></p>
+      <div id="platz-wahl" class="platz-wahl">
+        <button type="button" class="knopf" id="platz-verschieben">📅 Auf anderen Tag verschieben</button>
+        <button type="button" class="knopf zweit" id="platz-einkauf">🛒 Was muss eingekauft werden?</button>
+        <button type="button" class="knopf zweit gefahr" id="platz-loeschen">🗑 Aus dem Plan löschen</button>
+      </div>
+      <div id="platz-ziel" hidden>
+        <p class="leise">Wohin? Ist der Tag schon belegt, tauschen die beiden. Die Zutaten wandern auf der Einkaufsliste mit.</p>
+        <div class="wochenwahl ziel-woche">
+          <button type="button" class="knopf zweit" id="ziel-zurueck" aria-label="Vorige Woche">‹</button>
+          <div id="ziel-titel"></div>
+          <button type="button" class="knopf zweit" id="ziel-vor" aria-label="Nächste Woche">›</button>
+        </div>
+        <div id="ziel-tage" class="ziel-tage"></div>
+      </div>
+      <div id="platz-loeschen-frage" hidden>
+        <p><strong>Wirklich löschen?</strong></p>
+        <p class="leise" id="platz-loeschen-text"></p>
+        <button type="button" class="knopf gefahr-voll" id="platz-loeschen-ja">Ja, löschen</button>
+      </div>
+      <div class="aktionen"><button class="knopf zweit" value="">Abbrechen</button></div>
+    </form>
+  </dialog>
+
   <dialog id="aendern-dialog">
     <form method="dialog">
       <h2>Eintrag ändern</h2>

@@ -341,6 +341,7 @@
       case 'verschoben': return `${v.wer} hat ${a} nach ${l} verschoben`;
       case 'geplant': return `${v.wer} hat ${a} für ${v.tag} geplant (Zutaten auf die Liste)`;
       case 'ungeplant': return `${v.wer} hat ${a} am ${v.tag} aus dem Plan genommen (Zutaten von der Liste)`;
+      case 'umgeplant': return `${v.wer} hat ${a} von ${v.tag} auf ${v.nach} verschoben`;
       case 'geleert': return `${v.wer} hat den Wochenplan geleert (Zutaten von der Liste)`;
       default: return `${v.wer}: ${a}`;
     }
@@ -442,7 +443,120 @@
     return { ids, gerichte: kopien };
   }
 
-  const api = { aenderungenAnwenden, vorschlagsQuellen, vorschlaegeFinden, planMitAuswahl, verlaufEintragen, verlaufText, verlaufNachTagen, GAENGE, gangRaten, gangReihenfolge, gangName, nachGaengen, FREITEXT, freitext, alsFreitext, textAufListe, EINKAUFSLISTEN, KATEGORIEN, istGrundvorrat, kategorieRaten, zutatLesen, zutatSchreiben, isoDatum, wochenStart, wochenTage, isoWoche, einkaufslisteBilden, einkaufMitUebertrag, namensSchluessel, eingangLesen, listeAlsText, vorschlagen, normalisiere };
+  // ---------- Geplantes Essen verschieben oder löschen ----------
+  // Die Einkaufsliste wird aus dem Plan berechnet: Was im Plan wandert, wandert auf der Liste mit.
+  // Hier geht es um das, was daneben gespeichert ist:
+  // - daten.ohne (Zutaten, die für diesen Platz nicht gekauft werden) zieht mit um.
+  // - Wechselt das Essen in eine andere Einkaufswoche (Fr–Do), gelten Zutaten, die schon
+  //   gekauft (abgehakt) oder für diese Woche gestrichen waren, als „schon im Haus“ (daten.ohne).
+  //   So stehen sie nicht noch mal auf der Liste.
+  // - Haken und Änderungen für Artikel, die danach in der alten Woche kein Gericht mehr braucht,
+  //   werden gelöscht. Sonst wäre derselbe Artikel später schon abgehakt, wenn ihn ein anderes Gericht braucht.
+  // Selbst eingetragene Artikel (extra) bleiben immer unberührt.
+  // o: { wochenbeginn }
+  const platzSchluessel = (iso, key) => iso + '|' + key;
+  const wocheZu = (iso, o) => isoDatum(wochenStart(new Date(iso + 'T00:00'), o && o.wochenbeginn != null ? o.wochenbeginn : 1));
+  const zutatSchluessel = z => schluessel(basisEinheit(z));
+  const gerichtVon = (daten, id) => (daten.gerichte || []).find(g => g.id === id);
+
+  // Hat die Familie diesen Artikel aus Woche k schon erledigt? Abgehakt in k selbst, als Übertrag
+  // in einer späteren Woche ("k>schluessel"), oder in k als „diese Woche nicht kaufen“ gestrichen.
+  function schonErledigt(daten, k, s) {
+    const einkauf = daten.einkauf || {};
+    const e = einkauf[k] || {};
+    if ((e.abgehakt || {})[s]) return true;
+    if (((e.geaendert || {})[s] || {}).weg) return true;
+    return Object.keys(einkauf).some(w => w > k && ((einkauf[w] || {}).abgehakt || {})[k + '>' + s]);
+  }
+
+  // Zutaten-Schlüssel, die die Rezepte im Plan der Woche k (7 Tage ab k) noch brauchen.
+  function schluesselDerWoche(daten, k) {
+    const s0 = new Date(k + 'T00:00'), ergebnis = new Set();
+    for (const d of wochenTage(s0)) {
+      for (const id of Object.values((daten.plan || {})[isoDatum(d)] || {})) {
+        const g = gerichtVon(daten, id);
+        for (const z of (g && g.zutaten) || []) ergebnis.add(zutatSchluessel(z));
+      }
+    }
+    return ergebnis;
+  }
+
+  // Haken/Änderungen zu Zutaten des Gerichts g löschen, die Woche k nicht mehr braucht.
+  function nachEntfernenAufraeumen(daten, k, g) {
+    if (!g) return;
+    const brauchtNoch = schluesselDerWoche(daten, k);
+    const einkauf = daten.einkauf || {};
+    for (const z of g.zutaten || []) {
+      const s = zutatSchluessel(z);
+      if (brauchtNoch.has(s)) continue;
+      const e = einkauf[k];
+      if (e && e.abgehakt) delete e.abgehakt[s];
+      if (e && e.geaendert) delete e.geaendert[s];
+      for (const w of Object.keys(einkauf)) if (w > k && einkauf[w] && einkauf[w].abgehakt) delete einkauf[w].abgehakt[k + '>' + s];
+    }
+  }
+
+  // Ein Platz wird frei (Löschen oder Auswahl „–“). Gibt den alten Wert zurück.
+  function platzLoeschen(daten, iso, key, o = {}) {
+    const e = (daten.plan || {})[iso] || {};
+    const alt = e[key];
+    if (alt == null) return null;
+    delete e[key];
+    if (!Object.keys(e).length) delete daten.plan[iso];
+    if (daten.ohne) delete daten.ohne[platzSchluessel(iso, key)];
+    nachEntfernenAufraeumen(daten, wocheZu(iso, o), gerichtVon(daten, alt));
+    return alt;
+  }
+
+  // Verschiebt den Plan-Eintrag von {iso,key} nach {iso,key}. Ist das Ziel belegt, tauschen beide.
+  // Ergebnis: { verschoben: wert, getauscht: wert|null, schonImHaus: [Zutatnamen] } oder null.
+  function platzVerschieben(daten, von, nach, o = {}) {
+    daten.plan = daten.plan || {};
+    const a = (daten.plan[von.iso] || {})[von.key];
+    if (a == null || (von.iso === nach.iso && von.key === nach.key)) return null;
+    const b = (daten.plan[nach.iso] || {})[nach.key];
+    const kVon = wocheZu(von.iso, o), kNach = wocheZu(nach.iso, o);
+    const ohne = daten.ohne || {};
+    const pVon = platzSchluessel(von.iso, von.key), pNach = platzSchluessel(nach.iso, nach.key);
+    const schonImHaus = [];
+
+    // Auswahl „nicht kaufen“ für den neuen Platz: alte Auswahl, bei Wochenwechsel plus Erledigtes.
+    const neueAuswahl = (wert, kAlt, kNeu, pAlt) => {
+      const weg = new Set(ohne[pAlt] || []);
+      const g = gerichtVon(daten, wert);
+      if (g && kAlt !== kNeu) {
+        for (const z of g.zutaten || []) {
+          if (weg.has(z.id) || istGrundvorrat(z.name)) continue;
+          if (schonErledigt(daten, kAlt, zutatSchluessel(z))) { weg.add(z.id); schonImHaus.push(z.name); }
+        }
+      }
+      return [...weg];
+    };
+    const ohneA = neueAuswahl(a, kVon, kNach, pVon);
+    const ohneB = b != null ? neueAuswahl(b, kNach, kVon, pNach) : [];
+
+    const setze = (iso, key, wert) => {
+      const e = daten.plan[iso] || {};
+      if (wert == null) delete e[key]; else e[key] = wert;
+      if (Object.keys(e).length) daten.plan[iso] = e; else delete daten.plan[iso];
+    };
+    setze(von.iso, von.key, b);
+    setze(nach.iso, nach.key, a);
+
+    daten.ohne = ohne;
+    delete ohne[pVon]; delete ohne[pNach];
+    if (ohneA.length) ohne[pNach] = ohneA;
+    if (ohneB.length) ohne[pVon] = ohneB;
+    if (!Object.keys(ohne).length) delete daten.ohne;
+
+    if (kVon !== kNach) {
+      nachEntfernenAufraeumen(daten, kVon, gerichtVon(daten, a));
+      if (b != null) nachEntfernenAufraeumen(daten, kNach, gerichtVon(daten, b));
+    }
+    return { verschoben: a, getauscht: b == null ? null : b, schonImHaus };
+  }
+
+  const api = { platzLoeschen, platzVerschieben, schonErledigt, aenderungenAnwenden, vorschlagsQuellen, vorschlaegeFinden, planMitAuswahl, verlaufEintragen, verlaufText, verlaufNachTagen, GAENGE, gangRaten, gangReihenfolge, gangName, nachGaengen, FREITEXT, freitext, alsFreitext, textAufListe, EINKAUFSLISTEN, KATEGORIEN, istGrundvorrat, kategorieRaten, zutatLesen, zutatSchreiben, isoDatum, wochenStart, wochenTage, isoWoche, einkaufslisteBilden, einkaufMitUebertrag, namensSchluessel, eingangLesen, listeAlsText, vorschlagen, normalisiere };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   global.EssenLogik = api;
 })(typeof window !== 'undefined' ? window : globalThis);
