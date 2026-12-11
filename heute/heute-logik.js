@@ -54,6 +54,8 @@
   var SCHULTERMINE = [
     { datum: "2026-12-09", symbol: "🚦", text: "Benno: Verkehrstheater in der Schule" },
     { datum: "2026-12-14", symbol: "🎁", text: "Freiwillig: kleines Geschenk für die Kinderklinik Siegen für Benno bis Mi 16.12. mitgeben (Zettel mit Inhalt dran)" },
+    { datum: "2026-12-14", id: "adventsstuendchen", symbol: "🕯️", text: "Benno: Adventsstündchen der OGS 14:30–15:30 Uhr (die AGs stellen sich vor). Benno erst ab 15:30 Uhr abholen!",
+      vorher: "Morgen Adventsstündchen in der OGS: Benno erst ab 15:30 Uhr abholen, nicht wie sonst um 14–15 Uhr" },
     { datum: "2026-12-16", symbol: "⛪", text: "Benno: Weihnachtsgottesdienst um 9:00 (Eltern dürfen mitkommen), warm anziehen, die Klasse läuft zur Kirche",
       vorher: "Morgen Weihnachtsgottesdienst: wetterfeste Kleidung und ggf. Geschenk für die Kinderklinik bereitlegen" },
     { datum: "2026-12-17", symbol: "🧇", text: "Benno: Kuchen-Waffel-Tag, Kleingeld für die Spende mitgeben",
