@@ -59,6 +59,9 @@
     { datum: "2026-12-17", symbol: "🧇", text: "Benno: Kuchen-Waffel-Tag, Kleingeld für die Spende mitgeben",
       vorher: "Morgen Kuchen-Waffel-Tag: Kleingeld für Benno bereitlegen" },
     { datum: "2026-12-18", symbol: "🧤", text: "Fundsachen liegen im Eingang der Schule aus (bis 22.12.): beim Abholen nach Bennos Sachen schauen" },
+    { datum: "2026-12-18", id: "fruehstueck", symbol: "🛒", text: "Wocheneinkauf: an Bennos Mitbringsel fürs Weihnachtsfrühstück (Mo 21.12.) denken, z. B. Aufstrich, Käse, Rohkost, Obst oder Plätzchen. Ohne Hasel- und Walnuss!" },
+    { datum: "2026-12-21", symbol: "🥐", text: "Benno: Weihnachtsfrühstück der Klasse 1b (Brötchen gibt es von Frau Schumacher). Tüte und geschnittenes Mitbringsel mitgeben, Ranzen und Turnbeutel trotzdem mit",
+      vorher: "Morgen Weihnachtsfrühstück: Tüte für Benno packen (Brettchen/Tellerchen, Schmiermesser, Getränk, Serviette) und Mitbringsel schon geschnitten in eine Dose, die wieder mit nach Hause kann. Keine Hasel- oder Walnüsse (Nussallergie in der Klasse)! Ranzen und Turnbeutel trotzdem mitnehmen" },
     { datum: "2026-12-22", symbol: "🎄", text: "Benno: letzter Schultag vor den Ferien, Unterricht ganz normal nach Stundenplan. Fundsachen heute zum letzten Mal abholen",
       vorher: "Morgen letzter Schultag: übrig gebliebene Fundsachen werden danach gespendet" },
     { datum: "2027-02-04", symbol: "🎭", text: "Benno: Karneval in der Schule",
@@ -95,8 +98,8 @@
   function schultermine(iso, liste) {
     var aus = [];
     (liste || SCHULTERMINE).forEach(function (t) {
-      if (t.datum === iso) aus.push({ id: "schule-" + t.datum, symbol: t.symbol, text: t.text, datum: t.datum });
-      if (t.vorher && plusTag(t.datum, -1) === iso) aus.push({ id: "schule-vorher-" + t.datum, symbol: t.symbol, text: t.vorher, datum: t.datum });
+      if (t.datum === iso) aus.push({ id: "schule-" + t.datum + (t.id ? "-" + t.id : ""), symbol: t.symbol, text: t.text, datum: t.datum });
+      if (t.vorher && plusTag(t.datum, -1) === iso) aus.push({ id: "schule-vorher-" + t.datum + (t.id ? "-" + t.id : ""), symbol: t.symbol, text: t.vorher, datum: t.datum });
     });
     return aus;
   }
