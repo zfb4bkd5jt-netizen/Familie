@@ -499,5 +499,19 @@ window.FAMILIEN_REZEPTE = [
       '2–3 Teelöffel darüberstreuen und aufkochen lassen.',
       'Dann die Kartoffelstückchen unterheben und das Ganze 10–15 Min. auf kleiner Hitze durchziehen lassen.'
     ].join('\n')
+  },
+  {
+    id: 'rezept-mediterrane-schnorchelhaehnchen',
+    name: 'Mediterrane Schnorchelhähnchen',
+    portionen: null,
+    zutaten: ['1 Becher Crème fraîche', '1 Becher Sahne', '150 g Cherrycocktailtomaten', '1 TL Tomatenmark', '200 g Serrano-Schinken', '500 g Hähnchenbrustfilet', '250 g Büffelmozzarella', 'Salz und Pfeffer', 'mediterrane Kräuter', 'Reis oder Kartoffeln'],
+    zubereitung: [
+      'Hähnchenbrustfilet unter fließendem kaltem Wasser abspülen, trocken tupfen und in etwa 16 gleich große Stücke schneiden. Mit etwas Salz und Pfeffer würzen. Mozzarella in Scheiben schneiden.',
+      'Backofen auf 160 °C Umluft vorheizen.',
+      'Crème fraîche mit Tomatenmark in eine Auflaufform geben, mediterran würzen und umrühren.',
+      'Hähnchenstücke mit dem Schinken umwickeln, in die Auflaufform setzen, Mozzarellascheiben darauf verteilen und etwa 30–40 Min. backen.',
+      'Dazu Reis oder Kartoffeln servieren.',
+      'Hinweis: Sahne und Cherrytomaten stehen in der Zutatenliste, kommen in der Anleitung aber nicht vor. Vermutlich gehen sie mit in die Auflaufform.'
+    ].join('\n')
   }
 ];
