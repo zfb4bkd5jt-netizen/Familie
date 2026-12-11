@@ -60,6 +60,17 @@
       </div>
       <details id="verlauf" class="karte verlauf"></details>
       <p class="siri-link"><a href="siri.html">🎙 Per Siri auf die Liste: Kurzbefehl einrichten</a></p>
+      <p class="statistik-link"><button class="knopf zweit" id="statistik-oeffnen">📊 Statistik unserer Einkäufe</button></p>
+    </section>
+
+    <section id="ansicht-statistik" hidden>
+      <div class="wochenwahl">
+        <button class="knopf zweit" id="statistik-zurueck" aria-label="Zurück zum Einkauf">‹</button>
+        <div id="statistik-titel"><div>Einkaufsstatistik</div><small class="leise" id="statistik-zeitraum"></small></div>
+        <span class="platzhalter" aria-hidden="true"></span>
+      </div>
+      <div id="statistik-wahl" class="listen" role="group" aria-label="Zeitraum"></div>
+      <div id="statistik"></div>
     </section>
 
     <section id="ansicht-gerichte" hidden>

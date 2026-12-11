@@ -556,7 +556,60 @@
     return { verschoben: a, getauscht: b == null ? null : b, schonImHaus };
   }
 
-  const api = { platzLoeschen, platzVerschieben, schonErledigt, aenderungenAnwenden, vorschlagsQuellen, vorschlaegeFinden, planMitAuswahl, verlaufEintragen, verlaufText, verlaufNachTagen, GAENGE, gangRaten, gangReihenfolge, gangName, nachGaengen, FREITEXT, freitext, alsFreitext, textAufListe, EINKAUFSLISTEN, KATEGORIEN, istGrundvorrat, kategorieRaten, zutatLesen, zutatSchreiben, isoDatum, wochenStart, wochenTage, isoWoche, einkaufslisteBilden, einkaufMitUebertrag, namensSchluessel, eingangLesen, listeAlsText, vorschlagen, normalisiere };
+  // ---------- Statistik: was wurde in den vergangenen Wochen eingekauft? ----------
+  // wochen: [{woche: "YYYY-MM-DD", gekauft: [{name, liste, extra?, gerichte?}], verlauf: [...]}]
+  // "Gekauft" heißt abgehakt. Artikel werden über namensSchluessel zusammengefasst (Möhre = Möhren).
+  const WOCHENTAGE_MO = ['Mo', 'Di', 'Mi', 'Do', 'Fr', 'Sa', 'So'];
+  function einkaufsStatistik(wochen, o = {}) {
+    const top = o.top || 10;
+    const absteigend = (a, b) => b.anzahl - a.anzahl || String(a.name).localeCompare(String(b.name), 'de');
+    const zaehlen = () => new Map();
+    const plus = (m, k, extra = {}) => { const x = m.get(k) || { name: k, anzahl: 0, ...extra }; x.anzahl++; m.set(k, x); return x; };
+    const artikel = zaehlen(), listen = zaehlen(), gerichte = zaehlen(), eintragen = zaehlen(), abhaken = zaehlen();
+    const tage = WOCHENTAGE_MO.map(name => ({ name, anzahl: 0 }));
+    let summe = 0, selbst = 0, mitEinkauf = 0, verlaufSeit = null;
+    const proWoche = wochen.map(w => {
+      const gekauft = w.gekauft || [];
+      summe += gekauft.length;
+      if (gekauft.length) mitEinkauf++;
+      const inWoche = new Set(), gerichteWoche = new Set();
+      for (const p of gekauft) {
+        if (p.extra) selbst++;
+        plus(listen, p.liste || 'lidl');
+        const k = namensSchluessel(p.name);
+        if (!inWoche.has(k)) {
+          inWoche.add(k);
+          const a = plus(artikel, k, { liste: p.liste });
+          if (p.name.length >= (a.anzeige || '').length) a.anzeige = p.name; // Mehrzahl anzeigen
+        }
+        for (const g of p.gerichte || []) gerichteWoche.add(g);
+      }
+      gerichteWoche.forEach(g => plus(gerichte, g));
+      for (const v of w.verlauf || []) {
+        if (!verlaufSeit || v.zeit < verlaufSeit) verlaufSeit = v.zeit;
+        if (v.art === 'dazu') plus(eintragen, v.wer || 'Unbekannt');
+        if (v.art === 'abgehakt') {
+          plus(abhaken, v.wer || 'Unbekannt');
+          tage[(new Date(v.zeit).getDay() + 6) % 7].anzahl++;
+        }
+      }
+      return { woche: w.woche, anzahl: gekauft.length };
+    });
+    return {
+      wochen: proWoche,
+      summe, selbst, ausRezepten: summe - selbst, mitEinkauf,
+      schnitt: mitEinkauf ? Math.round(summe / mitEinkauf) : 0,
+      listen: [...listen.values()].map(x => ({ liste: x.name, anzahl: x.anzahl })).sort((a, b) => b.anzahl - a.anzahl),
+      artikel: [...artikel.values()].map(x => ({ name: x.anzeige, anzahl: x.anzahl, liste: x.liste })).sort(absteigend).slice(0, top),
+      gerichte: [...gerichte.values()].sort(absteigend).slice(0, top),
+      eintragen: [...eintragen.values()].sort(absteigend),
+      abhaken: [...abhaken.values()].sort(absteigend),
+      wochentage: tage,
+      verlaufSeit: verlaufSeit ? isoDatum(new Date(verlaufSeit)) : null
+    };
+  }
+
+  const api = { einkaufsStatistik, platzLoeschen, platzVerschieben, schonErledigt, aenderungenAnwenden, vorschlagsQuellen, vorschlaegeFinden, planMitAuswahl, verlaufEintragen, verlaufText, verlaufNachTagen, GAENGE, gangRaten, gangReihenfolge, gangName, nachGaengen, FREITEXT, freitext, alsFreitext, textAufListe, EINKAUFSLISTEN, KATEGORIEN, istGrundvorrat, kategorieRaten, zutatLesen, zutatSchreiben, isoDatum, wochenStart, wochenTage, isoWoche, einkaufslisteBilden, einkaufMitUebertrag, namensSchluessel, eingangLesen, listeAlsText, vorschlagen, normalisiere };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   global.EssenLogik = api;
 })(typeof window !== 'undefined' ? window : globalThis);
