@@ -508,10 +508,9 @@ window.FAMILIEN_REZEPTE = [
     zubereitung: [
       'Hähnchenbrustfilet unter fließendem kaltem Wasser abspülen, trocken tupfen und in etwa 16 gleich große Stücke schneiden. Mit etwas Salz und Pfeffer würzen. Mozzarella in Scheiben schneiden.',
       'Backofen auf 160 °C Umluft vorheizen.',
-      'Crème fraîche mit Tomatenmark in eine Auflaufform geben, mediterran würzen und umrühren.',
+      'Crème fraîche, Sahne und Tomatenmark in eine Auflaufform geben, mediterran würzen und umrühren. Cherrytomaten halbieren und dazugeben.',
       'Hähnchenstücke mit dem Schinken umwickeln, in die Auflaufform setzen, Mozzarellascheiben darauf verteilen und etwa 30–40 Min. backen.',
-      'Dazu Reis oder Kartoffeln servieren.',
-      'Hinweis: Sahne und Cherrytomaten stehen in der Zutatenliste, kommen in der Anleitung aber nicht vor. Vermutlich gehen sie mit in die Auflaufform.'
+      'Dazu Reis oder Kartoffeln servieren.'
     ].join('\n')
   }
 ];
