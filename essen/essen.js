@@ -734,6 +734,97 @@
     } catch (err) { if (err.name !== 'AbortError') hinweis('Teilen hat nicht geklappt'); }
   });
 
+  // ---------- Statistik ----------
+  // Gekauft = abgehakt. Pro Einkaufswoche (Fr–Do) mit Übertrag, so wie die Liste damals aussah.
+  const ZEITRAEUME = [[4, '4 Wochen'], [13, '3 Monate'], [52, '1 Jahr'], [0, 'Alles']];
+  let zeitraum = 13;
+
+  function gekauftIn(k) {
+    const hak = (daten.einkauf[k] || {}).abgehakt || {};
+    return L.einkaufMitUebertrag(wochenBis(k), eigenePosten, w => (daten.einkauf[w] || {}).abgehakt)
+      .filter(p => hak[p.pid]).map(p => ({ ...p, liste: listeVon(p) }));
+  }
+
+  function statistikWochen() {
+    const bis = L.isoDatum(wocheVon(new Date()));
+    const keys = Object.keys(daten.einkauf || {}).filter(k => /^\d{4}-\d\d-\d\d$/.test(k) && k <= bis).sort();
+    if (!keys.length) return [];
+    const d = new Date(keys[0] + 'T00:00'), liste = [];
+    while (L.isoDatum(d) <= bis) { liste.push(L.isoDatum(d)); d.setDate(d.getDate() + 7); }
+    return zeitraum ? liste.slice(-zeitraum) : liste;
+  }
+
+  // Waagerechte Balken: Name links, Balken, Zahl rechts. Eine Farbe, die Länge trägt die Aussage.
+  function balkenListe(eintraege, text = x => x.name, wert = x => String(x.anzahl)) {
+    const max = Math.max(1, ...eintraege.map(x => x.anzahl));
+    return el('ul', { class: 'balken-liste' }, eintraege.map(x => el('li', {},
+      el('span', { class: 'balken-name', text: text(x) }),
+      el('span', { class: 'balken-spur' }, el('span', { class: 'balken', style: `width:${Math.max(2, x.anzahl / max * 100)}%` })),
+      el('span', { class: 'balken-wert', text: wert(x) }))));
+  }
+
+  // Senkrechte Säulen (pro Woche, pro Wochentag), Zahl über der Säule, Beschriftung darunter.
+  function saeulen(eintraege, beschriftung, titel) {
+    const max = Math.max(1, ...eintraege.map(x => x.anzahl));
+    return el('div', { class: 'saeulen', role: 'list' }, eintraege.map(x => el('div', { class: 'saeule', role: 'listitem', title: titel(x), 'aria-label': titel(x) },
+      el('span', { class: 'saeule-wert', text: x.anzahl ? String(x.anzahl) : '' }),
+      el('span', { class: 'saeule-spur' }, el('span', { class: 'balken', style: `height:${x.anzahl ? Math.max(3, x.anzahl / max * 100) : 0}%` })),
+      el('span', { class: 'saeule-name', text: beschriftung(x) }))));
+  }
+
+  const kachel = (zahl, text) => el('div', { class: 'kennzahl' }, el('strong', { text: String(zahl) }), el('span', { class: 'leise', text }));
+  const block = (titel, info, ...inhalt) => el('div', { class: 'karte statistik-block' },
+    el('h3', { text: titel }), info ? el('p', { class: 'leise klein', text: info }) : null, ...inhalt);
+
+  function zeigeStatistik() {
+    $('#statistik-wahl').replaceChildren(...ZEITRAEUME.map(([n, name]) => el('button', {
+      class: 'liste-chip', 'aria-pressed': String(n === zeitraum), onclick: () => { zeitraum = n; zeigeStatistik(); }
+    }, name)));
+    const wochen = statistikWochen();
+    const s = L.einkaufsStatistik(wochen.map(k => ({ woche: k, gekauft: gekauftIn(k), verlauf: (daten.einkauf[k] || {}).verlauf })));
+    const datum = k => new Date(k + 'T00:00');
+    $('#statistik-zeitraum').textContent = wochen.length
+      ? `${wochen.length} ${wochen.length === 1 ? 'Einkaufswoche' : 'Einkaufswochen'} · seit ${fmtTag(datum(wochen[0]))}` : '';
+    if (!s.summe) {
+      $('#statistik').replaceChildren(el('p', { class: 'karte leise', text: 'Noch nichts eingekauft. Sobald ihr auf der Einkaufsliste etwas abhakt, erscheint es hier.' }));
+      return;
+    }
+    const nWochen = s.wochen.length;
+    $('#statistik').replaceChildren(
+      el('div', { class: 'kennzahlen' },
+        kachel(s.summe, 'Artikel gekauft'),
+        kachel(s.schnitt, 'pro Einkaufswoche'),
+        kachel(s.selbst, 'selbst eingetragen')),
+      block('Artikel pro Woche', `Woche ab Freitag · ${s.ausRezepten} aus Rezepten, ${s.selbst} selbst eingetragen`,
+        el('div', { class: 'saeulen-rahmen' }, saeulen(s.wochen, w => fmt(datum(w.woche)),
+          w => `Einkauf ${fmtTag(datum(w.woche))}: ${w.anzahl} Artikel`))),
+      block('Nach Geschäft', null, balkenListe(s.listen, x => listenName(x.liste))),
+      block('Am häufigsten gekauft', `In wie vielen der ${nWochen} Wochen der Artikel dabei war`,
+        balkenListe(s.artikel, x => x.name + (x.liste && x.liste !== STANDARDLISTE ? ' · ' + listenName(x.liste) : ''), x => `${x.anzahl}×`)),
+      s.gerichte.length ? block('Dafür eingekauft', 'Gerichte, deren Zutaten gekauft wurden (Wochen)',
+        balkenListe(s.gerichte, x => x.name, x => `${x.anzahl}×`)) : null,
+      (s.eintragen.length || s.abhaken.length) ? block('Wer macht was?', s.verlaufSeit ? `Aus dem Verlauf, aufgezeichnet seit ${fmtTag(datum(s.verlaufSeit))}` : null,
+        s.eintragen.length ? el('h4', { text: 'Auf die Liste gesetzt' }) : null,
+        s.eintragen.length ? balkenListe(s.eintragen) : null,
+        s.abhaken.length ? el('h4', { text: 'Abgehakt (eingekauft)' }) : null,
+        s.abhaken.length ? balkenListe(s.abhaken) : null) : null,
+      s.abhaken.length ? block('Wann wird eingekauft?', 'Abgehakte Artikel nach Wochentag',
+        saeulen(s.wochentage, t => t.name, t => `${t.name}: ${t.anzahl} abgehakt`)) : null
+    );
+    // Neueste Woche sichtbar: bei vielen Wochen nach rechts gescrollt
+    const rahmen = $('#statistik .saeulen-rahmen');
+    if (rahmen) rahmen.scrollLeft = rahmen.scrollWidth;
+  }
+
+  function statistikZeigen(an) {
+    ansicht = an ? 'statistik' : 'einkauf';
+    document.querySelectorAll('main > section').forEach(s => { s.hidden = s.id !== 'ansicht-' + ansicht; });
+    window.scrollTo(0, 0);
+    zeigeAktuell();
+  }
+  $('#statistik-oeffnen').addEventListener('click', () => statistikZeigen(true));
+  $('#statistik-zurueck').addEventListener('click', () => statistikZeigen(false));
+
   // ---------- Gerichte ----------
   function zeigeGerichte() {
     const sortiert = daten.gerichte.slice().sort((a, b) => a.name.localeCompare(b.name, 'de'));
@@ -823,7 +914,7 @@
   // ---------- Navigation ----------
   let ansicht = 'woche';
   function zeigeAktuell() {
-    ({ woche: zeigeWoche, einkauf: zeigeEinkauf, gerichte: zeigeGerichte })[ansicht]();
+    ({ woche: zeigeWoche, einkauf: zeigeEinkauf, statistik: zeigeStatistik, gerichte: zeigeGerichte })[ansicht]();
   }
   document.querySelectorAll('.reiter button').forEach(b => b.addEventListener('click', () => {
     ansicht = b.dataset.ansicht;

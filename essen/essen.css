@@ -208,3 +208,31 @@ dialog label.zeile input { width: auto; }
 .ziel:not(:disabled):active { background: var(--akzent); color: var(--akzent-text); }
 .knopf.gefahr-voll { background: var(--gefahr); border-color: var(--gefahr); color: #fff; width: 100%; margin: 4px 0 0; }
 #platz-dialog [hidden] { display: none !important; }
+
+/* Einkaufsstatistik (unten auf der Einkaufsseite) */
+.statistik-link { text-align: center; margin: 0 0 20px; }
+.wochenwahl .platzhalter { width: 40px; flex: none; }
+#statistik-titel { display: flex; flex-direction: column; align-items: center; text-align: center; font-size: 1.05rem; }
+#statistik-titel small { font-weight: 400; font-size: .8rem; }
+.kennzahlen { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-bottom: 10px; }
+.kennzahl { display: flex; flex-direction: column; gap: 2px; padding: 12px; border-radius: var(--radius-k); background: var(--karte); box-shadow: var(--schatten); }
+.kennzahl strong { font-size: 1.6rem; line-height: 1.1; font-variant-numeric: tabular-nums; letter-spacing: -0.02em; }
+.kennzahl span { font-size: .78rem; line-height: 1.25; }
+.statistik-block { margin-bottom: 10px; }
+.statistik-block h3 { margin: 0 0 2px; font-size: .7rem; font-weight: 700; text-transform: uppercase; letter-spacing: .07em; color: var(--akzent); }
+.statistik-block h4 { margin: 12px 0 4px; font-size: .85rem; font-weight: 600; }
+.statistik-block .klein { margin: 0 0 10px; font-size: .78rem; }
+.balken-liste { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+.balken-liste li { display: grid; grid-template-columns: minmax(0, 11em) 1fr 2.4em; align-items: center; gap: 10px; font-size: .9rem; }
+.balken-name { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.balken-spur { height: 10px; border-radius: 4px; background: var(--linie); overflow: hidden; }
+.balken-liste .balken { display: block; height: 100%; border-radius: 4px; background: var(--akzent); }
+.balken-wert { text-align: right; font-variant-numeric: tabular-nums; color: var(--text-leise); font-size: .85rem; }
+.saeulen-rahmen { overflow-x: auto; scrollbar-width: none; margin: 0 -4px; padding: 0 4px; }
+.saeulen-rahmen::-webkit-scrollbar { display: none; }
+.saeulen { display: flex; align-items: stretch; gap: 4px; min-height: 150px; }
+.saeule { flex: 1 0 30px; display: flex; flex-direction: column; align-items: center; gap: 4px; }
+.saeule-wert { font-size: .72rem; font-variant-numeric: tabular-nums; color: var(--text-leise); min-height: 1em; }
+.saeule-spur { flex: 1; width: 60%; max-width: 26px; display: flex; align-items: flex-end; border-bottom: 1px solid var(--rand); }
+.saeule .balken { display: block; width: 100%; border-radius: 4px 4px 0 0; background: var(--akzent); }
+.saeule-name { font-size: .68rem; color: var(--text-leise); white-space: nowrap; }

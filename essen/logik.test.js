@@ -380,3 +380,40 @@ test('Verlauf: verschoben als Satz', () => {
   assert.equal(L.verlaufText({ art: 'umgeplant', artikel: 'Chili', tag: 'Mo 14.12.', nach: 'Mi 16.12.', wer: 'Maike' }),
     'Maike hat „Chili“ von Mo 14.12. auf Mi 16.12. verschoben');
 });
+
+test('Einkaufsstatistik: Artikel, Listen, Gerichte, Personen, Wochentage', () => {
+  const s = L.einkaufsStatistik([
+    { woche: '2026-11-27', gekauft: [
+      { name: 'Möhre', liste: 'lidl', gerichte: ['Suppe'] },
+      { name: 'Möhren', liste: 'lidl', gerichte: ['Eintopf'] },
+      { name: 'Zahnpasta', liste: 'dm', extra: true }
+    ], verlauf: [
+      { zeit: '2026-12-04T09:10:00', art: 'abgehakt', wer: 'Maike' },  // Fr
+      { zeit: '2026-12-02T19:00:00', art: 'dazu', wer: 'Matthias' }
+    ] },
+    { woche: '2026-12-04', gekauft: [], verlauf: [] },
+    { woche: '2026-12-11', gekauft: [{ name: 'Möhren', liste: 'lidl', gerichte: ['Suppe'] }], verlauf: [
+      { zeit: '2026-12-11T10:00:00', art: 'abgehakt', wer: 'Maike' }
+    ] }
+  ]);
+  assert.deepEqual(s.wochen.map(w => w.anzahl), [3, 0, 1]);
+  assert.equal(s.summe, 4);
+  assert.equal(s.selbst, 1);
+  assert.equal(s.mitEinkauf, 2);
+  assert.equal(s.schnitt, 2);
+  assert.deepEqual(s.listen, [{ liste: 'lidl', anzahl: 3 }, { liste: 'dm', anzahl: 1 }]);
+  // Möhre/Möhren zählen einmal pro Woche, angezeigt in der Mehrzahl
+  assert.deepEqual(s.artikel[0], { name: 'Möhren', anzahl: 2, liste: 'lidl' });
+  assert.deepEqual(s.gerichte.map(g => [g.name, g.anzahl]), [['Suppe', 2], ['Eintopf', 1]]);
+  assert.deepEqual(s.abhaken, [{ name: 'Maike', anzahl: 2 }]);
+  assert.deepEqual(s.eintragen, [{ name: 'Matthias', anzahl: 1 }]);
+  assert.equal(s.wochentage.find(t => t.name === 'Fr').anzahl, 2);
+  assert.equal(s.verlaufSeit, '2026-12-02');
+});
+
+test('Einkaufsstatistik ohne Daten', () => {
+  const s = L.einkaufsStatistik([]);
+  assert.equal(s.summe, 0);
+  assert.equal(s.schnitt, 0);
+  assert.equal(s.verlaufSeit, null);
+});
