@@ -315,6 +315,34 @@
     return namen;
   }
 
+  // ---------- Vorgemerkt: Artikel, die zu einem Termin auf die Liste einer bestimmten Woche gehören ----------
+  // woche = Wochenbeginn (Freitag) im Format YYYY-MM-DD. Jeder Eintrag wird nur einmal gesetzt
+  // (daten.vorgemerkt[id] = true), damit er nach dem Löschen nicht wiederkommt. Vergangene Wochen bleiben unberührt.
+  const VORGEMERKT = [
+    { id: 'strassenfeier-2026', woche: '2026-12-18', liste: 'lidl', text: 'Würstchen (Straßenfeier)' }
+  ];
+  function vorgemerktEintragen(daten, o = {}) {
+    const jetzt = o.jetzt || new Date();
+    const aktuell = isoDatum(wochenStart(jetzt, o.wochenbeginn));
+    daten.vorgemerkt = daten.vorgemerkt || {};
+    daten.einkauf = daten.einkauf || {};
+    const neu = [];
+    for (const v of (o.eintraege || VORGEMERKT)) {
+      if (daten.vorgemerkt[v.id] || v.woche < aktuell) continue;
+      const e = daten.einkauf[v.woche] || (daten.einkauf[v.woche] = { abgehakt: {}, extra: [] });
+      e.extra = e.extra || []; e.abgehakt = e.abgehakt || {};
+      const id = 'vorgemerkt-' + v.id;
+      const z = zutatLesen(v.text);
+      if (!e.extra.some(x => x.id === id)) {
+        e.extra.push({ id, ...z, schluessel: 'extra|' + id, liste: v.liste });
+        verlaufEintragen(daten, v.woche, { art: 'dazu', artikel: z.name, liste: v.liste, wer: 'Familien-App' }, jetzt);
+        neu.push(z.name);
+      }
+      daten.vorgemerkt[v.id] = true;
+    }
+    return neu;
+  }
+
   // ---------- Verlauf: wer hat was auf die Liste gesetzt oder runtergenommen ----------
   // Pro Einkaufswoche: daten.einkauf[k].verlauf = [{id, zeit, art, artikel, liste?, tag?, wer}].
   // Einträge haben ids, damit der Abgleich Einträge von zwei Handys zusammenführt.
@@ -609,7 +637,7 @@
     };
   }
 
-  const api = { einkaufsStatistik, platzLoeschen, platzVerschieben, schonErledigt, aenderungenAnwenden, vorschlagsQuellen, vorschlaegeFinden, planMitAuswahl, verlaufEintragen, verlaufText, verlaufNachTagen, GAENGE, gangRaten, gangReihenfolge, gangName, nachGaengen, FREITEXT, freitext, alsFreitext, textAufListe, EINKAUFSLISTEN, KATEGORIEN, istGrundvorrat, kategorieRaten, zutatLesen, zutatSchreiben, isoDatum, wochenStart, wochenTage, isoWoche, einkaufslisteBilden, einkaufMitUebertrag, namensSchluessel, eingangLesen, listeAlsText, vorschlagen, normalisiere };
+  const api = { VORGEMERKT, vorgemerktEintragen, einkaufsStatistik, platzLoeschen, platzVerschieben, schonErledigt, aenderungenAnwenden, vorschlagsQuellen, vorschlaegeFinden, planMitAuswahl, verlaufEintragen, verlaufText, verlaufNachTagen, GAENGE, gangRaten, gangReihenfolge, gangName, nachGaengen, FREITEXT, freitext, alsFreitext, textAufListe, EINKAUFSLISTEN, KATEGORIEN, istGrundvorrat, kategorieRaten, zutatLesen, zutatSchreiben, isoDatum, wochenStart, wochenTage, isoWoche, einkaufslisteBilden, einkaufMitUebertrag, namensSchluessel, eingangLesen, listeAlsText, vorschlagen, normalisiere };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   global.EssenLogik = api;
 })(typeof window !== 'undefined' ? window : globalThis);

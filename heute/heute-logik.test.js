@@ -107,3 +107,13 @@ test("Schultermine liegen an Schultagen und sind sortiert", () => {
   assert.strictEqual(k[0].datum, "2026-12-07");
   assert.ok(!L.kommendeSchultermine("2027-07-07").some(t => t.datum < "2027-07-07"));
 });
+test("Familientermin Straßen-Weihnachtsfeier 18.12. mit Vorabend-Hinweis", () => {
+  const ids = iso => L.hinweise(iso).map(h => h.id);
+  assert.ok(ids("2026-12-18").includes("familie-2026-12-18-strassenfeier"));
+  assert.ok(ids("2026-12-18").includes("schule-2026-12-18"));             // Fundsachen bleibt
+  assert.ok(ids("2026-12-17").includes("familie-vorher-2026-12-18-strassenfeier"));
+  assert.ok(L.hinweise("2026-12-18").some(h => /17:00/.test(h.text) && /Becher/.test(h.text)));
+  assert.ok(!L.kommendeSchultermine("2026-12-12").some(t => t.id === "strassenfeier")); // nicht in der Schul-Übersicht
+  const alle = L.FAMILIENTERMINE.map(t => t.datum + "-" + t.id);
+  assert.strictEqual(new Set(alle).size, alle.length);
+});
