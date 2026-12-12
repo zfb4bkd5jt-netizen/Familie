@@ -376,7 +376,8 @@
       case 'geaendert': return `${v.wer} hat ${v.vorher ? '„' + v.vorher + '“' : 'einen Eintrag'} in ${a} geändert`;
       case 'verschoben': return `${v.wer} hat ${a} ${v.von ? 'von ' + listenName(v.von) + ' ' : ''}nach ${l} verschoben${v.nurWoche ? ' (nur diese Woche)' : ''}`;
       case 'geplant': return `${v.wer} hat ${a} für ${v.tag} geplant (Zutaten auf die Liste)`;
-      case 'ungeplant': return `${v.wer} hat ${a} am ${v.tag} aus dem Plan genommen (Zutaten von der Liste)`;
+      case 'ungeplant': if (v.behalten) return `${v.wer} hat ${a} am ${v.tag} aus dem Plan genommen (Einkaufsliste bleibt)`;
+        return `${v.wer} hat ${a} am ${v.tag} aus dem Plan genommen (Zutaten von der Liste)`;
       case 'umgeplant': return `${v.wer} hat ${a} von ${v.tag} auf ${v.nach} verschoben`;
       case 'geleert': return `${v.wer} hat den Wochenplan geleert (Zutaten von der Liste)`;
       default: return `${v.wer}: ${a}`;
@@ -645,7 +646,33 @@
     };
   }
 
-  const api = { VORGEMERKT, vorgemerktEintragen, einkaufsStatistik, platzLoeschen, platzVerschieben, schonErledigt, aenderungenAnwenden, vorschlagsQuellen, vorschlaegeFinden, planMitAuswahl, verlaufEintragen, verlaufText, verlaufNachTagen, GAENGE, gangRaten, gangReihenfolge, gangName, nachGaengen, FREITEXT, freitext, alsFreitext, textAufListe, EINKAUFSLISTEN, KATEGORIEN, istGrundvorrat, kategorieRaten, zutatLesen, zutatSchreiben, isoDatum, wochenStart, wochenTage, isoWoche, einkaufslisteBilden, einkaufMitUebertrag, listeBestimmen, namensSchluessel, eingangLesen, listeAlsText, vorschlagen, normalisiere };
+  // Löschen, aber die Einkaufsliste so lassen: Die Zutaten des Platzes, die noch gekauft werden müssen,
+  // werden vorher als eigene Artikel (extra, mit fuer: Gerichtname) in seine Einkaufswoche übernommen.
+  // Nicht übernommen: abgewählte (daten.ohne), schon abgehakte oder für die Woche gestrichene Zutaten.
+  // Die Liste (LIDL, Edeka …) bleibt, auf der die Zutat stand. o: { wochenbeginn, standard, idBasis }.
+  // Gibt die übernommenen Namen zurück.
+  function zutatenBehalten(daten, iso, key, o = {}) {
+    const g = gerichtVon(daten, ((daten.plan || {})[iso] || {})[key]);
+    if (!g) return [];
+    const k = wocheZu(iso, o);
+    const weg = new Set((daten.ohne || {})[platzSchluessel(iso, key)] || []);
+    daten.einkauf = daten.einkauf || {};
+    const e = daten.einkauf[k] || (daten.einkauf[k] = { abgehakt: {}, extra: [] });
+    e.extra = e.extra || [];
+    const namen = [];
+    (g.zutaten || []).forEach((z, i) => {
+      const s = zutatSchluessel(z);
+      if (weg.has(z.id) || istGrundvorrat(z.name) || schonErledigt(daten, k, s)) return;
+      const id = (o.idBasis || 'b' + Date.now().toString(36)) + '-' + i;
+      e.extra.push({ id, menge: z.menge == null ? null : z.menge, einheit: z.einheit || '', name: z.name,
+        kategorie: z.kategorie || kategorieRaten(z.name), schluessel: 'extra|' + id,
+        liste: listeBestimmen({ schluessel: s, name: z.name }, e.listen, daten.zuordnung, o.standard || 'lidl'), fuer: g.name });
+      namen.push(z.name);
+    });
+    return namen;
+  }
+
+  const api = { zutatenBehalten, VORGEMERKT, vorgemerktEintragen, einkaufsStatistik, platzLoeschen, platzVerschieben, schonErledigt, aenderungenAnwenden, vorschlagsQuellen, vorschlaegeFinden, planMitAuswahl, verlaufEintragen, verlaufText, verlaufNachTagen, GAENGE, gangRaten, gangReihenfolge, gangName, nachGaengen, FREITEXT, freitext, alsFreitext, textAufListe, EINKAUFSLISTEN, KATEGORIEN, istGrundvorrat, kategorieRaten, zutatLesen, zutatSchreiben, isoDatum, wochenStart, wochenTage, isoWoche, einkaufslisteBilden, einkaufMitUebertrag, listeBestimmen, namensSchluessel, eingangLesen, listeAlsText, vorschlagen, normalisiere };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   global.EssenLogik = api;
 })(typeof window !== 'undefined' ? window : globalThis);

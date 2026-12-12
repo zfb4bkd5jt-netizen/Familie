@@ -242,3 +242,4 @@ dialog label.zeile input { width: auto; }
 .listen-wahl { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 10px; }
 .listen-wahl .liste-chip { padding: 7px 12px; }
 #aendern-dialog label.zeile, #liste-dialog label.zeile { font-weight: 450; font-size: .9rem; }
+.knopf.voll { width: 100%; margin: 8px 0 0; }

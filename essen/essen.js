@@ -8,7 +8,11 @@
   // Nachmittag (Snack, Kuchen, Obst) ist zuschaltbar und standardmäßig aus (daten.nachmittag, gilt für die ganze Familie).
   const MAHLZEITEN = [['mittag', 'Mittag'], ['nachmittag', 'Nachmittag'], ['abend', 'Abend']];
   const mahlzeitenAm = d => MAHLZEITEN.filter(([k]) =>
-    k === 'abend' || (k === 'mittag' && (d.getDay() === 0 || d.getDay() === 6)) || (k === 'nachmittag' && !!daten.nachmittag));
+    k === 'abend' || (k === 'mittag' && (d.getDay() === 0 || d.getDay() === 6 || mittagGeplant(d))) || (k === 'nachmittag' && !!daten.nachmittag));
+  // Unter der Woche erscheint Mittag nur, wenn dort etwas geplant ist (z. B. in den Ferien hierher verschoben).
+  const mittagGeplant = d => ((daten.plan || {})[L.isoDatum(d)] || {}).mittag != null;
+  // Ziele beim Verschieben: Mittag an jedem Tag, Nachmittag wenn eingeschaltet, Abend.
+  const zielMahlzeitenAm = () => MAHLZEITEN.filter(([k]) => k !== 'nachmittag' || !!daten.nachmittag);
   const TAGNAMEN = ['So', 'Mo', 'Di', 'Mi', 'Do', 'Fr', 'Sa'];
   // Wocheneinkauf ist freitags (Maike, vormittags). Eine Woche läuft deshalb Fr bis Do.
   const WOCHENBEGINN = 5;
@@ -281,7 +285,7 @@
       const iso = L.isoDatum(d);
       return el('div', { class: 'ziel-tag' + (iso === heuteIso ? ' heute' : '') },
         el('div', { class: 'ziel-tagname' }, el('strong', { text: TAGNAMEN[d.getDay()] }), el('span', { class: 'leise', text: fmt(d) })),
-        el('div', { class: 'ziel-plaetze' }, mahlzeitenAm(d).map(([key, label]) => {
+        el('div', { class: 'ziel-plaetze' }, zielMahlzeitenAm(d).map(([key, label]) => {
           const hier = iso === imPlatz.iso && key === imPlatz.key;
           const dort = (daten.plan[iso] || {})[key];
           return el('button', { type: 'button', class: 'ziel' + (hier ? ' hier' : dort != null ? ' belegt' : ''), disabled: hier,
@@ -326,8 +330,10 @@
     const weg = new Set((daten.ohne || {})[iso + '|' + key] || []);
     const n = g ? kaufbar(g).filter(z => !weg.has(z.id)).length : 0;
     $('#platz-loeschen-text').textContent = n
-      ? `${n === 1 ? 'Die Zutat dafür kommt' : `Die ${n} Zutaten dafür kommen`} von der Einkaufsliste. Was ihr selbst eingetragen habt, bleibt.`
+      ? `Für ${anzeigeName(wert)} ${n === 1 ? 'steht 1 Zutat' : `stehen ${n} Zutaten`} auf der Einkaufsliste. Was soll damit passieren? Was ihr selbst eingetragen habt, bleibt in jedem Fall.`
       : 'Auf der Einkaufsliste ändert sich nichts.';
+    $('#platz-loeschen-ja').textContent = n ? 'Löschen und Zutaten von der Liste nehmen' : 'Ja, löschen';
+    $('#platz-loeschen-behalten').hidden = !n;
     $('#platz-wahl').hidden = true;
     $('#platz-loeschen-frage').hidden = false;
   });
@@ -338,6 +344,15 @@
     zeigeWoche();
     hinweis(`${anzeigeName(wert)} gelöscht` + (gericht(wert) ? ', Zutaten sind von der Liste' : ''));
   });
+  // Löschen, Einkaufsliste bleibt: offene Zutaten werden zu eigenen Artikeln („für Partysuppe“).
+  $('#platz-loeschen-behalten').addEventListener('click', () => {
+    const { iso, key, wert } = imPlatz;
+    $('#platz-dialog').close();
+    L.zutatenBehalten(daten, iso, key, { wochenbeginn: WOCHENBEGINN, standard: STANDARDLISTE, idBasis: neueId() });
+    setzePlan(iso, key, '', true);
+    zeigeWoche();
+    hinweis(`${anzeigeName(wert)} gelöscht, die Einkaufsliste bleibt so`);
+  });
   $('#platz-dialog').addEventListener('close', () => { imPlatz = null; });
 
   // Verlauf der Einkaufswoche, zu der ein Datum gehört (Fr–Do)
@@ -345,12 +360,12 @@
   const merken = (k, eintrag) => L.verlaufEintragen(daten, k, { wer: wer(), ...eintrag });
   const tagText = iso => { const d = new Date(iso + 'T00:00'); return TAGNAMEN[d.getDay()] + ' ' + fmt(d); };
 
-  function setzePlan(iso, key, id) {
+  function setzePlan(iso, key, id, behalten) {
     // Nur Rezepte bringen Zutaten auf die Liste; Freitext ("Essen bei Oma") nicht.
     const vorher = (daten.plan[iso] || {})[key];
     const alt = vorher && gericht(vorher), neu = id && gericht(id);
     const k = L.isoDatum(wocheVon(new Date(iso + 'T00:00')));
-    if (alt && alt !== neu) merken(k, { art: 'ungeplant', artikel: alt.name, tag: tagText(iso) });
+    if (alt && alt !== neu) merken(k, { art: 'ungeplant', artikel: alt.name, tag: tagText(iso), ...(behalten ? { behalten: true } : {}) });
     if (neu && alt !== neu) merken(k, { art: 'geplant', artikel: neu.name, tag: tagText(iso) });
     // Alter Eintrag raus: Auswahl „nicht kaufen“ weg, Haken für nicht mehr gebrauchte Zutaten weg.
     if (vorher != null && vorher !== id) L.platzLoeschen(daten, iso, key, { wochenbeginn: WOCHENBEGINN });
@@ -434,7 +449,7 @@
     const plaetze = L.wochenTage(s0).flatMap(d => mahlzeitenAm(d).map(([key]) =>
       ({ platz: L.isoDatum(d) + '|' + key, id: (daten.plan[L.isoDatum(d)] || {})[key] }))).filter(p => p.id);
     const auswahl = L.planMitAuswahl(plaetze, daten.gerichte, daten.ohne || {});
-    const extra = ((daten.einkauf[k] || {}).extra || []).map(x => ({ ...x, gerichte: [], extra: true }));
+    const extra = ((daten.einkauf[k] || {}).extra || []).map(x => ({ ...x, gerichte: x.fuer ? [x.fuer] : [], extra: true }));
     return [...L.aenderungenAnwenden(L.einkaufslisteBilden(auswahl.ids, auswahl.gerichte), (daten.einkauf[k] || {}).geaendert), ...extra];
   }
 
