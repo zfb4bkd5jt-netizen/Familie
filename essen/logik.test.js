@@ -476,3 +476,19 @@ test('Verschieben am selben Tag: Nachmittag auf Mittag', () => {
   assert.deepEqual(d.plan['2026-12-14'], { abend: 'chili', mittag: 'suppe' });
   assert.deepEqual(d.ohne, { '2026-12-14|mittag': ['z1'] });
 });
+
+test('Offene Artikel pro Liste für die Startseite', () => {
+  const daten = {
+    gerichte: [{ id: 'g1', name: 'Nudeln mit Soße', zutaten: [{ id: 'z0', menge: 500, einheit: 'g', name: 'Nudeln', kategorie: 'Vorrat' }, { id: 'z1', menge: 2, einheit: '', name: 'Zwiebeln', kategorie: 'Obst & Gemüse' }] }],
+    plan: { '2026-12-14': { abend: 'g1' } },
+    einkauf: { '2026-12-11': { abgehakt: {}, extra: [
+      { id: 'a', name: 'Zahnpasta', liste: 'dm', schluessel: 'extra|a' },
+      { id: 'b', name: 'Kaffee', liste: 'lidl', schluessel: 'extra|b' }] } },
+    zuordnung: {}
+  };
+  const sa = new Date(2026, 11, 12);
+  assert.deepEqual(L.offeneProListe(daten, sa), { lidl: 3, dm: 1 });
+  daten.einkauf['2026-12-11'].abgehakt['extra|b'] = true;
+  assert.deepEqual(L.offeneProListe(daten, sa), { lidl: 2, dm: 1 });
+  assert.deepEqual(L.offeneProListe(null, sa), {});
+});

@@ -672,7 +672,41 @@
     return namen;
   }
 
-  const api = { zutatenBehalten, VORGEMERKT, vorgemerktEintragen, einkaufsStatistik, platzLoeschen, platzVerschieben, schonErledigt, aenderungenAnwenden, vorschlagsQuellen, vorschlaegeFinden, planMitAuswahl, verlaufEintragen, verlaufText, verlaufNachTagen, GAENGE, gangRaten, gangReihenfolge, gangName, nachGaengen, FREITEXT, freitext, alsFreitext, textAufListe, EINKAUFSLISTEN, KATEGORIEN, istGrundvorrat, kategorieRaten, zutatLesen, zutatSchreiben, isoDatum, wochenStart, wochenTage, isoWoche, einkaufslisteBilden, einkaufMitUebertrag, listeBestimmen, namensSchluessel, eingangLesen, listeAlsText, vorschlagen, normalisiere };
+  // Für die Startseite: wie viele Artikel sind auf jeder Einkaufsliste der laufenden Einkaufswoche
+  // noch offen? Rechnet so wie die Einkaufsseite (Plan-Zutaten, eigene Artikel, Übertrag, Listen).
+  // heute: Date. o: { wochenbeginn (5 = Fr), standard ('lidl') }. Liefert { lidl: 7, dm: 2, … } (nur > 0).
+  function offeneProListe(daten, heute, o = {}) {
+    const beginn = o.wochenbeginn == null ? 5 : o.wochenbeginn, standard = o.standard || 'lidl';
+    if (!daten || !daten.plan) return {};
+    const start = wochenStart(heute, beginn);
+    // Am letzten Tag der Woche wird schon die nächste geplant und gezeigt (wie auf der Einkaufsseite).
+    if (heute.getDay() === (beginn + 6) % 7) start.setDate(start.getDate() + 7);
+    const k = isoDatum(start), einkauf = daten.einkauf || {};
+    const mahlzeiten = d => ['mittag', 'nachmittag', 'abend'].filter(m => m === 'abend' ||
+      (m === 'mittag' && (d.getDay() === 0 || d.getDay() === 6 || ((daten.plan[isoDatum(d)] || {}).mittag != null))) ||
+      (m === 'nachmittag' && !!daten.nachmittag));
+    const eigene = w => {
+      const plaetze = wochenTage(new Date(w + 'T00:00')).flatMap(d => mahlzeiten(d).map(m =>
+        ({ platz: isoDatum(d) + '|' + m, id: (daten.plan[isoDatum(d)] || {})[m] }))).filter(p => p.id);
+      const auswahl = planMitAuswahl(plaetze, daten.gerichte || [], daten.ohne || {});
+      const extra = ((einkauf[w] || {}).extra || []).map(x => ({ ...x, extra: true }));
+      return [...aenderungenAnwenden(einkaufslisteBilden(auswahl.ids, auswahl.gerichte), (einkauf[w] || {}).geaendert), ...extra];
+    };
+    const wochen = [];
+    const ab = daten.uebertragAb;
+    if (ab && k > ab) { const d = new Date(ab + 'T00:00'); while (isoDatum(d) < k) { wochen.push(isoDatum(d)); d.setDate(d.getDate() + 7); } }
+    wochen.push(k);
+    const hak = (einkauf[k] || {}).abgehakt || {};
+    const zahl = {};
+    einkaufMitUebertrag(wochen, eigene, w => (einkauf[w] || {}).abgehakt).forEach(p => {
+      if (hak[p.pid]) return;
+      const liste = listeBestimmen(p, (einkauf[p.herkunft] || {}).listen, daten.zuordnung, standard);
+      zahl[liste] = (zahl[liste] || 0) + 1;
+    });
+    return zahl;
+  }
+
+  const api = { offeneProListe, zutatenBehalten, VORGEMERKT, vorgemerktEintragen, einkaufsStatistik, platzLoeschen, platzVerschieben, schonErledigt, aenderungenAnwenden, vorschlagsQuellen, vorschlaegeFinden, planMitAuswahl, verlaufEintragen, verlaufText, verlaufNachTagen, GAENGE, gangRaten, gangReihenfolge, gangName, nachGaengen, FREITEXT, freitext, alsFreitext, textAufListe, EINKAUFSLISTEN, KATEGORIEN, istGrundvorrat, kategorieRaten, zutatLesen, zutatSchreiben, isoDatum, wochenStart, wochenTage, isoWoche, einkaufslisteBilden, einkaufMitUebertrag, listeBestimmen, namensSchluessel, eingangLesen, listeAlsText, vorschlagen, normalisiere };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   global.EssenLogik = api;
 })(typeof window !== 'undefined' ? window : globalThis);
