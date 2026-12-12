@@ -181,6 +181,14 @@
   // eigene(k): Posten der Woche k (mit schluessel), abgehakt(k): {pid: true}.
   // Jeder Posten bekommt herkunft (Woche, aus der er stammt) und pid (Schlüssel fürs Abhaken):
   // in der eigenen Woche der schluessel, übertragen "herkunft>schluessel".
+  // Auf welcher Liste steht ein Posten? Selbst eingetragene haben ihre eigene Liste; Rezept-Zutaten
+  // können für eine Woche umgelegt sein (wocheListen = einkauf[herkunft].listen {schluessel: liste}),
+  // sonst gilt die gemerkte Liste pro Artikel (zuordnung), sonst die Standardliste.
+  function listeBestimmen(p, wocheListen, zuordnung, standard) {
+    if (p.extra && p.liste) return p.liste;
+    return (wocheListen || {})[p.schluessel] || (zuordnung || {})[namensSchluessel(p.name)] || standard;
+  }
+
   function einkaufMitUebertrag(wochen, eigene, abgehakt) {
     let mitgenommen = [];
     let alle = [];
@@ -366,7 +374,7 @@
       case 'offen': return `${v.wer} hat ${a} wieder offen gesetzt`;
       case 'entfernt': return `${v.wer} hat ${a} von ${l || 'der Liste'} genommen`;
       case 'geaendert': return `${v.wer} hat ${v.vorher ? '„' + v.vorher + '“' : 'einen Eintrag'} in ${a} geändert`;
-      case 'verschoben': return `${v.wer} hat ${a} nach ${l} verschoben`;
+      case 'verschoben': return `${v.wer} hat ${a} ${v.von ? 'von ' + listenName(v.von) + ' ' : ''}nach ${l} verschoben${v.nurWoche ? ' (nur diese Woche)' : ''}`;
       case 'geplant': return `${v.wer} hat ${a} für ${v.tag} geplant (Zutaten auf die Liste)`;
       case 'ungeplant': return `${v.wer} hat ${a} am ${v.tag} aus dem Plan genommen (Zutaten von der Liste)`;
       case 'umgeplant': return `${v.wer} hat ${a} von ${v.tag} auf ${v.nach} verschoben`;
@@ -637,7 +645,7 @@
     };
   }
 
-  const api = { VORGEMERKT, vorgemerktEintragen, einkaufsStatistik, platzLoeschen, platzVerschieben, schonErledigt, aenderungenAnwenden, vorschlagsQuellen, vorschlaegeFinden, planMitAuswahl, verlaufEintragen, verlaufText, verlaufNachTagen, GAENGE, gangRaten, gangReihenfolge, gangName, nachGaengen, FREITEXT, freitext, alsFreitext, textAufListe, EINKAUFSLISTEN, KATEGORIEN, istGrundvorrat, kategorieRaten, zutatLesen, zutatSchreiben, isoDatum, wochenStart, wochenTage, isoWoche, einkaufslisteBilden, einkaufMitUebertrag, namensSchluessel, eingangLesen, listeAlsText, vorschlagen, normalisiere };
+  const api = { VORGEMERKT, vorgemerktEintragen, einkaufsStatistik, platzLoeschen, platzVerschieben, schonErledigt, aenderungenAnwenden, vorschlagsQuellen, vorschlaegeFinden, planMitAuswahl, verlaufEintragen, verlaufText, verlaufNachTagen, GAENGE, gangRaten, gangReihenfolge, gangName, nachGaengen, FREITEXT, freitext, alsFreitext, textAufListe, EINKAUFSLISTEN, KATEGORIEN, istGrundvorrat, kategorieRaten, zutatLesen, zutatSchreiben, isoDatum, wochenStart, wochenTage, isoWoche, einkaufslisteBilden, einkaufMitUebertrag, listeBestimmen, namensSchluessel, eingangLesen, listeAlsText, vorschlagen, normalisiere };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   global.EssenLogik = api;
 })(typeof window !== 'undefined' ? window : globalThis);

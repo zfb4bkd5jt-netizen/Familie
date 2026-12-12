@@ -435,3 +435,18 @@ test('Vorgemerkte Artikel landen einmal auf der Liste ihrer Woche', () => {
   // In der Woche selbst (Fr 18.12.) noch eintragen.
   assert.equal(L.vorgemerktEintragen({}, { wochenbeginn: 5, jetzt: new Date(2026, 11, 18) }).length, 1);
 });
+
+test('Liste bestimmen: nur diese Woche vor gemerkter Liste', () => {
+  const p = { name: 'Sahne', schluessel: 'sahne|becher' };
+  assert.equal(L.listeBestimmen(p, null, {}, 'lidl'), 'lidl');
+  assert.equal(L.listeBestimmen(p, null, { sahne: 'edeka' }, 'lidl'), 'edeka');
+  assert.equal(L.listeBestimmen(p, { 'sahne|becher': 'heimweg' }, { sahne: 'edeka' }, 'lidl'), 'heimweg');
+  assert.equal(L.listeBestimmen({ ...p, extra: true, liste: 'dm' }, { 'sahne|becher': 'heimweg' }, {}, 'lidl'), 'dm');
+});
+
+test('Verlauf: verschoben mit Herkunft', () => {
+  const name = id => ({ lidl: 'LIDL', edeka: 'Edeka' })[id] || id;
+  assert.equal(L.verlaufText({ art: 'verschoben', artikel: 'Sahne', von: 'lidl', liste: 'edeka', nurWoche: true, wer: 'Maike' }, name),
+    'Maike hat „Sahne“ von LIDL nach Edeka verschoben (nur diese Woche)');
+  assert.equal(L.verlaufText({ art: 'verschoben', artikel: 'Sahne', liste: 'edeka', wer: 'Maike' }, name), 'Maike hat „Sahne“ nach Edeka verschoben');
+});
