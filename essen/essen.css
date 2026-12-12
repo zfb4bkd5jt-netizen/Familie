@@ -243,3 +243,23 @@ dialog label.zeile input { width: auto; }
 .listen-wahl .liste-chip { padding: 7px 12px; }
 #aendern-dialog label.zeile, #liste-dialog label.zeile { font-weight: 450; font-size: .9rem; }
 .knopf.voll { width: 100%; margin: 8px 0 0; }
+
+/* Wochenansicht kompakt (12.12.): engere Zeilen, schmalere Spalten links, kleinere Knöpfe –
+   damit die ganze Woche auf weniger Bildschirm passt und Gerichtnamen länger lesbar bleiben. */
+#tage .tag { grid-template-columns: 34px 1fr; gap: 6px; padding: 6px 10px 6px 12px; margin-bottom: .5rem; }
+#tage .tagname { line-height: 1.15; }
+#tage .tagname strong { font-size: .95rem; }
+#tage .tagname .leise { font-size: .72rem; }
+#tage .mahlzeiten { gap: 2px; }
+#tage .mahlzeit, #tage .mahlzeiten.mit-nachmittag .mahlzeit { grid-template-columns: 50px 1fr; gap: 4px; margin: 0; font-size: .78rem; }
+#tage .mahlzeit > .leise { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+#tage select { min-height: 36px; padding: 4px 26px 4px 8px; font-size: .95rem; background-position: right 6px center; }
+#tage .platz-mit-korb { gap: 4px; }
+#tage .korb, #tage .mehr { height: 34px; min-width: 34px; padding: 0 6px; justify-content: center; border-radius: 9px; }
+#tage .korb { font-size: .85rem; }
+#tage .korb small { font-size: .68rem; }
+#tage .mehr { font-size: 1rem; }
+#tage .freitext { min-height: 36px; padding-left: 6px; gap: 2px; }
+#tage .freitext .freitext-eingabe { min-height: 32px; padding: 2px 4px; box-shadow: none; border-radius: 0; font-size: .95rem; }
+#tage .freitext-weg { padding: 2px 6px; font-size: 1.1rem; }
+#tage .freitext .mehr { height: 32px; min-width: 30px; }
