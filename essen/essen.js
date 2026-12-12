@@ -446,7 +446,7 @@
     return [...liste, k];
   }
 
-  const listeVon = p => (p.extra && p.liste) || daten.zuordnung[L.namensSchluessel(p.name)] || STANDARDLISTE;
+  const listeVon = p => L.listeBestimmen(p, (daten.einkauf[p.herkunft] || {}).listen, daten.zuordnung, STANDARDLISTE);
 
   function postenDerWoche() {
     return L.einkaufMitUebertrag(wochenBis(woche()), eigenePosten, k => (daten.einkauf[k] || {}).abgehakt)
@@ -491,7 +491,7 @@
     if (!posten.length) {
       $('#einkaufsliste').replaceChildren(el('p', { class: 'karte leise', text: aktuelleListe === STANDARDLISTE
         ? 'Noch nichts geplant. Wähle im Reiter „Woche“ Gerichte aus, dann erscheint hier automatisch die Einkaufsliste.'
-        : `Auf ${listenName(aktuelleListe)} steht nichts. Trag oben etwas ein oder verschiebe einen Artikel mit ⇄ hierher.` }));
+        : `Auf ${listenName(aktuelleListe)} steht nichts. Trag oben etwas ein oder drück auf einer anderen Liste lange auf einen Artikel, um ihn hierher zu verschieben.` }));
       return;
     }
     const gruppen = new Map();
@@ -540,6 +540,7 @@
     $('#liste-auswahl').replaceChildren(...LISTEN.map(([id, name]) => el('button', {
       class: 'knopf' + (id === p.liste ? '' : ' zweit'), value: 'liste:' + id, text: name
     })));
+    $('#liste-immer').checked = !!daten.zuordnung[L.namensSchluessel(p.name)];
     $('#gang-auswahl').replaceChildren(...L.gangReihenfolge(daten.gaenge.reihenfolge).map(id => el('button', {
       class: 'knopf' + (id === p.gang ? '' : ' zweit'), value: 'gang:' + id, text: L.gangName(id)
     })));
@@ -559,18 +560,36 @@
       hinweis(`Steht jetzt bei ${L.gangName(gang)}`);
       return;
     }
-    const ziel = wahl.startsWith('liste:') ? wahl.slice(6) : '';
-    if (!p || !LISTEN.some(([id]) => id === ziel) || ziel === p.liste) return;
-    merken(woche(), { art: 'verschoben', artikel: p.name, liste: ziel });
-    if (ziel === STANDARDLISTE) delete daten.zuordnung[L.namensSchluessel(p.name)];
-    else daten.zuordnung[L.namensSchluessel(p.name)] = ziel;
-    if (p.extra) {
-      const x = einkaufWoche(p.herkunft).extra.find(x => x.id === p.id);
-      if (x) x.liste = ziel;
-    }
-    speichern(); zeigeEinkauf();
-    hinweis(`Auf ${listenName(ziel)} verschoben`);
+    if (p && wahl.startsWith('liste:')) aufListeVerschieben(p, wahl.slice(6), $('#liste-immer').checked);
   });
+
+  // Eintrag auf eine andere Liste legen (z. B. LIDL → Edeka). Standard: nur diese Woche.
+  // "immer" merkt sich die Liste für den Artikel, dann landet er auch künftig gleich dort.
+  function aufListeVerschieben(p, ziel, immer) {
+    if (!p || !LISTEN.some(([id]) => id === ziel)) return;
+    const k = L.namensSchluessel(p.name), ew = einkaufWoche(p.herkunft);
+    const warGemerkt = !!daten.zuordnung[k];
+    if (ziel === p.liste && immer === warGemerkt) return;
+    if (immer) {
+      if (ziel === STANDARDLISTE) delete daten.zuordnung[k]; else daten.zuordnung[k] = ziel;
+    } else if (warGemerkt && daten.zuordnung[k] === p.liste) {
+      // Häkchen weg genommen: Artikel soll künftig wieder auf die Standardliste.
+      delete daten.zuordnung[k];
+    }
+    if (p.extra) {
+      const x = ew.extra.find(x => x.id === p.id);
+      if (x) x.liste = ziel;
+    } else {
+      ew.listen = ew.listen || {};
+      delete ew.listen[p.schluessel];
+      if ((daten.zuordnung[k] || STANDARDLISTE) !== ziel) ew.listen[p.schluessel] = ziel;
+      if (!Object.keys(ew.listen).length) delete ew.listen;
+    }
+    if (ziel !== p.liste) merken(woche(), { art: 'verschoben', artikel: L.zutatSchreiben(p), von: p.liste, liste: ziel, ...(immer ? {} : { nurWoche: true }) });
+    speichern(); zeigeEinkauf();
+    hinweis(ziel === p.liste ? (immer ? `Kommt künftig immer auf ${listenName(ziel)}` : 'Gemerkte Liste entfernt')
+      : `Auf ${listenName(ziel)} verschoben` + (immer ? ' (merkt sich die App)' : ''));
+  }
 
   function extraEintragen(text) {
     const z = L.zutatLesen(text);
@@ -646,7 +665,7 @@
     return zeile;
   }
 
-  let zuAendern = null;
+  let zuAendern = null, aendernZiel = null;
   function aendernFragen(p) {
     if ($('#aendern-dialog').open) return;
     zuAendern = p;
@@ -655,6 +674,12 @@
       p.herkunft !== woche() ? 'noch offen vom Einkauf ' + fmtTag(new Date(p.herkunft + 'T00:00')) : ''].filter(Boolean).join(' · ');
     $('#aendern-info').textContent = ('Steht auf ' + listenName(p.liste) + (info ? ', ' + info : '') + '.').replace(/\.\.$/, '.');
     $('#aendern-weg').textContent = p.extra ? 'Löschen' : 'Diese Woche nicht kaufen';
+    $('#aendern-listen').replaceChildren(...LISTEN.map(([id, name]) => el('button', {
+      type: 'button', class: 'liste-chip', 'aria-pressed': String(id === p.liste), text: name,
+      onclick: e => { aendernZiel = id; $('#aendern-listen').querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', String(b === e.currentTarget))); }
+    })));
+    aendernZiel = p.liste;
+    $('#aendern-immer').checked = !!daten.zuordnung[L.namensSchluessel(p.name)];
     const eingabe = $('#aendern-eingabe');
     eingabe.value = text;
     zeigeVorschlaege(eingabe, $('#aendern-vorschlaege'));
@@ -673,6 +698,8 @@
     if (!p || (wahl !== 'ok' && wahl !== 'weg')) return;
     const ew = einkaufWoche(p.herkunft), alt = L.zutatSchreiben(p);
     const z = wahl === 'ok' ? L.zutatLesen($('#aendern-eingabe').value) : null;
+    // Liste gewechselt (oder "immer" umgestellt)? Das geht unabhängig vom Text.
+    if (wahl === 'ok') aufListeVerschieben(p, aendernZiel, $('#aendern-immer').checked);
     if (wahl === 'ok' && (!z || L.zutatSchreiben(z) === alt)) return;
     if (p.extra) {
       if (wahl === 'weg') ew.extra = ew.extra.filter(x => x.id !== p.id);

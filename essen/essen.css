@@ -236,3 +236,9 @@ dialog label.zeile input { width: auto; }
 .saeule-spur { flex: 1; width: 60%; max-width: 26px; display: flex; align-items: flex-end; border-bottom: 1px solid var(--rand); }
 .saeule .balken { display: block; width: 100%; border-radius: 4px 4px 0 0; background: var(--akzent); }
 .saeule-name { font-size: .68rem; color: var(--text-leise); white-space: nowrap; }
+
+/* Eintrag ändern: Liste wählen (z. B. LIDL → Edeka) */
+#aendern-dialog h3 { margin: 14px 0 8px; font-size: .95rem; }
+.listen-wahl { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 10px; }
+.listen-wahl .liste-chip { padding: 7px 12px; }
+#aendern-dialog label.zeile, #liste-dialog label.zeile { font-weight: 450; font-size: .9rem; }
