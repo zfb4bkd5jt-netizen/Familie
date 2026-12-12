@@ -450,3 +450,29 @@ test('Verlauf: verschoben mit Herkunft', () => {
     'Maike hat „Sahne“ von LIDL nach Edeka verschoben (nur diese Woche)');
   assert.equal(L.verlaufText({ art: 'verschoben', artikel: 'Sahne', liste: 'edeka', wer: 'Maike' }, name), 'Maike hat „Sahne“ nach Edeka verschoben');
 });
+
+test('Löschen, Einkaufsliste bleibt: offene Zutaten werden eigene Artikel', () => {
+  const d = planDaten();
+  d.ohne = { '2026-12-14|abend': ['z1'] };                     // Zwiebeln abgewählt
+  d.einkauf['2026-12-11'].listen = { 'hackfleisch|g': 'edeka' };  // Hack diese Woche bei Edeka
+  const namen = L.zutatenBehalten(d, '2026-12-14', 'abend', { ...FR, standard: 'lidl', idBasis: 't' });
+  assert.deepEqual(namen, ['Hackfleisch']);                     // Salz nie, Zwiebeln abgewählt
+  L.platzLoeschen(d, '2026-12-14', 'abend', FR);
+  const x = d.einkauf['2026-12-11'].extra.find(e => e.name === 'Hackfleisch');
+  assert.deepEqual([x.menge, x.einheit, x.liste, x.fuer, x.schluessel], [500, 'g', 'edeka', 'Chili', 'extra|t-0']);
+  // schon gekauft → nicht übernehmen
+  const d2 = planDaten();
+  d2.einkauf['2026-12-11'].abgehakt['hackfleisch|g'] = true;
+  assert.deepEqual(L.zutatenBehalten(d2, '2026-12-14', 'abend', FR), ['Zwiebeln']);
+  assert.deepEqual(L.zutatenBehalten(d2, '2026-12-01', 'abend', FR), []);
+  assert.match(L.verlaufText({ art: 'ungeplant', behalten: true, artikel: 'Chili', tag: 'Mo 14.12.', wer: 'Maike' }), /Einkaufsliste bleibt/);
+});
+
+test('Verschieben am selben Tag: Nachmittag auf Mittag', () => {
+  const d = planDaten();
+  d.plan['2026-12-14'].nachmittag = 'suppe';
+  d.ohne = { '2026-12-14|nachmittag': ['z1'] };
+  L.platzVerschieben(d, { iso: '2026-12-14', key: 'nachmittag' }, { iso: '2026-12-14', key: 'mittag' }, FR);
+  assert.deepEqual(d.plan['2026-12-14'], { abend: 'chili', mittag: 'suppe' });
+  assert.deepEqual(d.ohne, { '2026-12-14|mittag': ['z1'] });
+});
