@@ -343,7 +343,9 @@
     if ("Notification" in window && Notification.permission === "granted") {
       try {
         new Notification("Familie: " + faellig.length + " Aufgabe" + (faellig.length > 1 ? "n" : "") + " anstehend", {
-          body: faellig.slice(0, 4).map(function (a) { return "• " + a.titel; }).join("\n")
+          body: faellig.slice(0, 4).map(function (a) { return "• " + a.titel; }).join("\n"),
+          icon: "../gemeinsam/icons/icon-192.png",
+          badge: "../gemeinsam/icons/badge-96.png"
         });
       } catch (e) { /* manche Handy-Browser erlauben das nur über einen Service Worker */ }
     }
