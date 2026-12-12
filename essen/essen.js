@@ -179,7 +179,7 @@
       return el('div', { class: 'karte tag' + (iso === heuteIso ? ' heute' : '') },
         el('div', { class: 'tagname' }, el('strong', { text: TAGNAMEN[d.getDay()] }), el('span', { class: 'leise', text: fmt(d) })),
         el('div', { class: 'mahlzeiten' + (daten.nachmittag ? ' mit-nachmittag' : '') }, mahlzeitenAm(d).map(([key, label]) =>
-          platzZeile(el('label', { class: 'mahlzeit' }, el('span', { class: 'leise', text: label }),
+          platzZeile(el('label', { class: 'mahlzeit' }, el('span', { class: 'leise', text: key === 'nachmittag' ? 'Nachm.' : label, title: label }),
             platzFeld(iso, eintrag[key], `${TAGNAMEN[d.getDay()]} ${label}`, key, sortiert)), iso, key)))
       );
     }));
