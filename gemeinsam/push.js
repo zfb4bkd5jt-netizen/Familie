@@ -111,7 +111,7 @@
   /* Probe-Benachrichtigung direkt auf diesem Gerät (ohne Server). */
   function probe() {
     return registrierung().then(function (reg) {
-      return reg.showNotification("Familie", { body: "🔔 So sehen die Erinnerungen aus.", icon: SW.replace(/sw\.js$/, "gemeinsam/icons/icon-192.png"), tag: "familie-probe" });
+      return reg.showNotification("Familie", { body: "🔔 So sehen die Erinnerungen aus.", icon: SW.replace(/sw\.js$/, "gemeinsam/icons/icon-192.png"), badge: SW.replace(/sw\.js$/, "gemeinsam/icons/badge-96.png"), tag: "familie-probe" });
     });
   }
 

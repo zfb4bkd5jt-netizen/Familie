@@ -13,7 +13,7 @@
  */
 "use strict";
 
-var CACHE = "familie-app-v4";
+var CACHE = "familie-app-v5";
 var NETZ_WARTEN = 2500;
 var DATEIEN = [
   "./",
@@ -21,7 +21,7 @@ var DATEIEN = [
   "gemeinsam/familie.js", "gemeinsam/sync.js", "gemeinsam/sync-firebase.js", "gemeinsam/push.js",
   "gemeinsam/style.css", "gemeinsam/logo.svg",
   "gemeinsam/vendor/firebase-app-compat.js", "gemeinsam/vendor/firebase-firestore-compat.js",
-  "gemeinsam/icons/icon-192.png", "gemeinsam/icons/apple-touch-icon.png",
+  "gemeinsam/icons/icon-192.png", "gemeinsam/icons/badge-96.png", "gemeinsam/icons/apple-touch-icon.png",
   "gemeinsam/einstellungen.html", "gemeinsam/abgleich.html", "gemeinsam/benachrichtigungen.html",
   "heute/heute-logik.js", "heute/heute.js", "heute/heute.css",
   "aufgaben/", "aufgaben/aufgaben-daten.js", "aufgaben/aufgaben.js", "aufgaben/aufgaben.css",
@@ -104,7 +104,7 @@ self.addEventListener("push", function (e) {
     body: n.text || "",
     tag: n.tag || undefined,
     icon: "gemeinsam/icons/icon-192.png",
-    badge: "gemeinsam/icons/icon-192.png",
+    badge: "gemeinsam/icons/badge-96.png",
     data: { url: new URL(n.url || "./", self.registration.scope).href }
   }));
 });
