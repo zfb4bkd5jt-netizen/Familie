@@ -417,3 +417,21 @@ test('Einkaufsstatistik ohne Daten', () => {
   assert.equal(s.schnitt, 0);
   assert.equal(s.verlaufSeit, null);
 });
+
+test('Vorgemerkte Artikel landen einmal auf der Liste ihrer Woche', () => {
+  const daten = { einkauf: {} };
+  const o = { wochenbeginn: 5, jetzt: new Date(2026, 11, 12) };
+  assert.deepEqual(L.vorgemerktEintragen(daten, o), ['Würstchen (Straßenfeier)']);
+  const x = daten.einkauf['2026-12-18'].extra[0];
+  assert.equal(x.liste, 'lidl');
+  assert.equal(x.kategorie, 'Fleisch & Fisch');
+  assert.equal(daten.einkauf['2026-12-18'].verlauf[0].wer, 'Familien-App');
+  // Zweiter Aufruf und nach dem Löschen: kommt nicht wieder.
+  assert.deepEqual(L.vorgemerktEintragen(daten, o), []);
+  daten.einkauf['2026-12-18'].extra = [];
+  assert.deepEqual(L.vorgemerktEintragen(daten, o), []);
+  // Woche schon vorbei: nichts eintragen.
+  assert.deepEqual(L.vorgemerktEintragen({}, { wochenbeginn: 5, jetzt: new Date(2026, 11, 25) }), []);
+  // In der Woche selbst (Fr 18.12.) noch eintragen.
+  assert.equal(L.vorgemerktEintragen({}, { wochenbeginn: 5, jetzt: new Date(2026, 11, 18) }).length, 1);
+});

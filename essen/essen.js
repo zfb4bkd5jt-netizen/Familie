@@ -128,6 +128,8 @@
     if (geaendert) speichern();
   }
   einkaufUmstellen();
+  // Zu Terminen vorgemerkte Artikel (z. B. Würstchen für die Straßenfeier) auf die Liste ihrer Woche setzen.
+  if (L.vorgemerktEintragen(daten, { wochenbeginn: WOCHENBEGINN }).length) speichern();
 
   // Eingangskorb: Der Siri-Kurzbefehl legt beim Abgleich-Dienst Einträge "familie.eingang.<id>"
   // mit dem gesprochenen Text an. Hier werden sie auf die Liste der laufenden Woche gesetzt
