@@ -522,7 +522,8 @@
         el('h3', { text: L.gangName(gang) }),
         liste.map(p => {
           const herkunft = p.herkunft !== woche() ? 'noch offen vom Einkauf ' + fmtTag(new Date(p.herkunft + 'T00:00')) : '';
-          const info = [herkunft, p.gerichte.join(', ')].filter(Boolean).join(' · ');
+          // Übernommene Artikel bekommen nur ein kleines ↻ hinter dem Namen statt eines Satzes.
+          const info = p.gerichte.join(', ');
           return langDruecken(el('label', { class: 'posten' + (ew.abgehakt[p.pid] ? ' erledigt' : '') + (herkunft ? ' uebertrag' : '') },
             el('input', { type: 'checkbox', checked: !!ew.abgehakt[p.pid], onchange: e => {
               if (e.target.checked) ew.abgehakt[p.pid] = true; else delete ew.abgehakt[p.pid];
@@ -530,7 +531,8 @@
               speichern(); zeigeEinkauf();
             } }),
             el('span', { class: 'postentext' },
-              el('span', { text: L.zutatSchreiben(p) }),
+              el('span', {}, L.zutatSchreiben(p),
+                herkunft ? el('span', { class: 'uebertrag-zeichen', title: herkunft, 'aria-label': herkunft, text: '↻' }) : null),
               info ? el('small', { class: 'leise', text: info }) : null),
             el('button', { class: 'verschieben', 'aria-label': 'Andere Liste oder anderer Gang', text: '⇄', onclick: e => { e.preventDefault(); verschiebenFragen(p); } }),
             p.extra && !herkunft ? el('button', { class: 'entfernen', 'aria-label': 'Entfernen', text: '×', onclick: e => {
