@@ -27,6 +27,7 @@ function umgebung(heuteIso = '2026-12-17') {
   for (const f of ['gemeinsam/familie.js', 'aufgaben/aufgaben-daten.js']) {
     vm.runInContext(fs.readFileSync(path.join(__dirname, '..', f), 'utf8'), ctx, { filename: f });
   }
+  ctx.Aufgaben.__ls = localStorage;
   return ctx.Aufgaben;
 }
 
@@ -140,4 +141,17 @@ test('Ohne Datum gespeichert landet in Offen statt als erledigt', () => {
   assert.equal(A.status(t), 'ohne');
   const d = A.speichern({ titel: 'Datum weg', start: '2026-12-22', spalte: 'laeuft' });
   assert.equal(A.speichern({ id: d.id, start: '' }).spalte, 'laeuft');
+});
+
+test('Alte Aufgaben ohne neue Felder brechen das Board nicht', () => {
+  const A = umgebung();
+  const roh = [{ id: 'x', titel: 'Alt', kategorie: 'muell', start: '2026-12-18', wiederholung: { art: 'keine', intervall: 1 },
+    erinnerungTage: 1, faellig: '2026-12-18', notiz: '', verlauf: [] },
+    { id: 'y', titel: 'Opa', start: '2026-12-19', faellig: '2026-12-19', wiederholung: { art: 'jaehrlich', intervall: 1 } }];
+  A.__ls.setItem('familie.aufgaben.v1', JSON.stringify(roh));
+  const alle = A.alle();
+  assert.equal(alle[0].schritte.length, 0);
+  assert.equal(alle[1].notizen.length, 0);
+  const b = A.board(alle);
+  assert.equal(b.woche.length, 2);
 });

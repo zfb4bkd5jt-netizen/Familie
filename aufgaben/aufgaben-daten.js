@@ -120,8 +120,25 @@
 
   /* ---------- Speicher ---------- */
 
+  /* Ältere Aufgaben (vor dem Board) und solche aus anderen Modulen haben nicht alle Felder:
+     fehlende Listen ergänzen, damit Board und Ticket nicht abbrechen. */
+  function ergaenzen(a) {
+    if (!a || typeof a !== "object") return a;
+    if (!a.wiederholung) a.wiederholung = { art: "keine", intervall: 1 };
+    if (!Array.isArray(a.verlauf)) a.verlauf = [];
+    if (!Array.isArray(a.schritte)) a.schritte = [];
+    if (!Array.isArray(a.notizen)) a.notizen = [];
+    if (a.spalte === undefined) a.spalte = null;
+    if (a.wichtig === undefined) a.wichtig = false;
+    if (a.faellig === undefined) a.faellig = null;
+    if (!a.titel) a.titel = "Ohne Titel";
+    if (!KATEGORIEN[a.kategorie]) a.kategorie = "sonstiges";
+    return a;
+  }
+
   function alle() {
-    return Familie.laden(KEY, []);
+    var liste = Familie.laden(KEY, []);
+    return Array.isArray(liste) ? liste.filter(Boolean).map(ergaenzen) : [];
   }
 
   function alleSpeichern(liste) {
