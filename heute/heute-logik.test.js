@@ -107,6 +107,19 @@ test("Schultermine liegen an Schultagen und sind sortiert", () => {
   assert.strictEqual(k[0].datum, "2026-12-07");
   assert.ok(!L.kommendeSchultermine("2027-07-07").some(t => t.datum < "2027-07-07"));
 });
+test("Elternbrief 17.12.: Ganztagskonferenz 09.02. und Schulstart 07.01.", () => {
+  const ids = iso => L.hinweise(iso).map(h => h.id);
+  assert.ok(ids("2026-12-17").includes("schule-2026-12-17-bedarfsabfrage"));
+  assert.ok(ids("2026-12-17").includes("schule-2026-12-17"));              // Waffeltag bleibt
+  assert.ok(ids("2026-12-21").includes("schule-vorher-2026-12-22-bedarfsabfrage"));
+  assert.ok(ids("2026-12-22").includes("schule-2026-12-22-bedarfsabfrage"));
+  assert.ok(ids("2026-12-22").includes("schule-2026-12-22"));              // letzter Schultag bleibt
+  assert.ok(ids("2027-01-06").includes("schule-vorher-2027-01-07"));
+  assert.ok(ids("2027-01-07").includes("schule-2027-01-07-anmeldung-0902"));
+  assert.ok(ids("2027-02-08").includes("schule-vorher-2027-02-09"));
+  assert.ok(L.hinweise("2027-02-09").some(h => /Ganztagskonferenz/.test(h.text) && /Arbeitsplan/.test(h.text)));
+  assert.ok(L.inFerien("2027-01-06") && !L.inFerien("2027-01-07"));
+});
 test("Familientermin Straßen-Weihnachtsfeier 18.12. mit Vorabend-Hinweis", () => {
   const ids = iso => L.hinweise(iso).map(h => h.id);
   assert.ok(ids("2026-12-18").includes("familie-2026-12-18-strassenfeier"));
