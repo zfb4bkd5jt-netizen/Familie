@@ -13,7 +13,7 @@
  */
 "use strict";
 
-var CACHE = "familie-app-v6";
+var CACHE = "familie-app-v7";
 var NETZ_WARTEN = 2500;
 var DATEIEN = [
   "./",
@@ -24,7 +24,7 @@ var DATEIEN = [
   "gemeinsam/icons/icon-192.png", "gemeinsam/icons/badge-96.png", "gemeinsam/icons/apple-touch-icon.png",
   "gemeinsam/einstellungen.html", "gemeinsam/abgleich.html", "gemeinsam/benachrichtigungen.html",
   "heute/heute-logik.js", "heute/heute.js", "heute/heute.css",
-  "aufgaben/", "aufgaben/aufgaben-daten.js", "aufgaben/aufgaben.js", "aufgaben/aufgaben.css",
+  "aufgaben/", "aufgaben/aufgaben-daten.js", "aufgaben/aufgaben.js", "aufgaben/board.js", "aufgaben/aufgaben.css",
   "essen/", "essen/logik.js", "essen/rezepte.js", "essen/essen.js", "essen/essen.css", "essen/siri.html",
   "kalender/", "kalender/google.js", "kalender/kalender.js", "kalender/kalender.css", "kalender/skript.html",
   "bringen/", "bringen/logik.js", "bringen/bringen-daten.js", "bringen/bringen.js", "bringen/bringen.css",

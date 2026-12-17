@@ -21,9 +21,21 @@
   </header>
 
   <main class="inhalt">
+    <div class="ansicht" id="ansicht" role="group" aria-label="Ansicht">
+      <button type="button" data-ansicht="liste" aria-pressed="true">Liste</button>
+      <button type="button" data-ansicht="board" aria-pressed="false">Board</button>
+    </div>
     <div id="filter" class="filter" role="group" aria-label="Nach Person filtern"></div>
     <div id="liste"></div>
+    <!-- Board (Kanban): aufgaben/board.js -->
+    <section id="board-bereich" hidden>
+      <nav class="spalten-nav" id="spalten-nav" aria-label="Spalten"></nav>
+      <div class="board" id="board"></div>
+    </section>
   </main>
+
+  <!-- Ticket: Blatt von unten (aufgaben/board.js) -->
+  <dialog id="ticket" class="blatt" aria-labelledby="t-titel"></dialog>
 
   <button class="knopf plus" id="neu" aria-label="Neue Aufgabe">＋</button>
 
@@ -33,6 +45,7 @@
       <h3 id="formular-titel">Neue Aufgabe</h3>
       <div id="vorlagen" class="vorlagen"></div>
       <input type="hidden" name="id">
+      <input type="hidden" name="spalte">
       <label for="f-titel">Was?</label>
       <input id="f-titel" name="titel" required placeholder="z. B. Restmüll rausstellen">
       <div class="zwei">
@@ -45,8 +58,8 @@
           <select id="f-person" name="personId"></select>
         </div>
       </div>
-      <label for="f-start">Wann (erstes Mal)?</label>
-      <input id="f-start" name="start" type="date" required>
+      <label for="f-start" id="f-start-label">Wann (erstes Mal)?</label>
+      <input id="f-start" name="start" type="date">
       <label>Wie oft?</label>
       <div class="zwei">
         <select name="art" aria-label="Wiederholung">
@@ -106,6 +119,8 @@
   <script src="../gemeinsam/sync-firebase.js"></script>
   <script src="../gemeinsam/sync.js"></script>
   <script src="aufgaben-daten.js"></script>
+  <script src="../essen/logik.js"></script>
   <script src="aufgaben.js"></script>
+  <script src="board.js"></script>
 </body>
 </html>
