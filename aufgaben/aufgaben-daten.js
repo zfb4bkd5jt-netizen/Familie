@@ -12,8 +12,16 @@
  *   erinnerungTage: 1,               // so viele Tage vorher erscheint sie unter "Bald fällig"
  *   faellig: "2026-12-01",           // nächstes offenes Fälligkeitsdatum (null = abgeschlossen)
  *   notiz,
- *   verlauf: [{ datum, erledigtAm, personId }]
+ *   verlauf: [{ datum, erledigtAm, personId, spalte }],
+ *   // Board (Kanban), nur für einmalige Aufgaben ("Tickets"):
+ *   spalte: null | "offen" | "woche" | "laeuft",  // null = automatisch nach Datum
+ *   wichtig: false,
+ *   schritte: [{ id, text, erledigt, einkauf }],   // einkauf: Liste, auf die der Schritt gesetzt wurde
+ *   notizen: [{ id, von, text, zeit }],
+ *   angelegtVon, angelegtAm
  * }
+ * Tickets dürfen ohne Datum sein (start = faellig = null, spalte gesetzt). Erledigt heißt
+ * weiterhin: faellig == null und keine spalte.
  */
 (function () {
   "use strict";
@@ -47,6 +55,15 @@
     { titel: "Bettwäsche wechseln", kategorie: "haushalt", wiederholung: { art: "woechentlich", intervall: 2 }, erinnerungTage: 0 },
     { titel: "Pflanzen gießen", kategorie: "haushalt", wiederholung: { art: "woechentlich", intervall: 1 }, erinnerungTage: 0 }
   ];
+
+  /* Spalten des Boards. "erledigt" ist keine gespeicherte Spalte, sondern faellig == null. */
+  var SPALTEN = [
+    { id: "offen", name: "Offen", kurz: "Offen", farbe: "#8a9097" },
+    { id: "woche", name: "Diese Woche", kurz: "Woche", farbe: "#d9822b" },
+    { id: "laeuft", name: "Läuft", kurz: "Läuft", farbe: "#5563c4" },
+    { id: "erledigt", name: "Erledigt", kurz: "Erledigt", farbe: "#1f9a6a" }
+  ];
+  var ERLEDIGT_TAGE = 14;   // so lange bleiben erledigte Tickets in der Spalte "Erledigt"
 
   /* ---------- Datumsrechnung ---------- */
 
@@ -116,20 +133,31 @@
   }
 
   function normalisieren(a) {
+    var art = WIEDERHOLUNG[a.wiederholung && a.wiederholung.art] ? a.wiederholung.art : "keine";
+    // Ohne Datum nur bei einmaligen Aufgaben, die ausdrücklich keins haben (null oder "")
+    var start = a.start || null;
+    if (!start && !(art === "keine" && a.start !== undefined)) start = Familie.heute();
+    var spalte = ["offen", "woche", "laeuft"].indexOf(a.spalte) >= 0 && art === "keine" ? a.spalte : null;
     return {
       id: a.id || Familie.id(),
       titel: String(a.titel || "").trim() || "Ohne Titel",
       kategorie: KATEGORIEN[a.kategorie] ? a.kategorie : "sonstiges",
       personId: a.personId || null,
-      start: a.start || Familie.heute(),
+      start: start,
       wiederholung: {
-        art: WIEDERHOLUNG[a.wiederholung && a.wiederholung.art] ? a.wiederholung.art : "keine",
+        art: art,
         intervall: Math.max(1, parseInt(a.wiederholung && a.wiederholung.intervall, 10) || 1)
       },
       erinnerungTage: Math.max(0, parseInt(a.erinnerungTage, 10) || 0),
-      faellig: a.faellig === undefined ? a.start || Familie.heute() : a.faellig,
+      faellig: a.faellig === undefined ? start : a.faellig || null,
       notiz: a.notiz || "",
-      verlauf: a.verlauf || []
+      verlauf: a.verlauf || [],
+      spalte: spalte,
+      wichtig: !!a.wichtig,
+      schritte: Array.isArray(a.schritte) ? a.schritte : [],
+      notizen: Array.isArray(a.notizen) ? a.notizen : [],
+      angelegtVon: a.angelegtVon || null,
+      angelegtAm: a.angelegtAm || null
     };
   }
 
@@ -139,6 +167,12 @@
     var liste = alle();
     var alt = eingabe.id ? liste.find(function (x) { return x.id === eingabe.id; }) : null;
     var a = normalisieren(Object.assign({}, alt || {}, eingabe));
+    // Einmalige Aufgabe ohne Datum bleibt offen, sie braucht dafür eine Spalte auf dem Board
+    if (a.wiederholung.art === "keine" && !a.start && !a.faellig && !a.spalte && (!alt || alt.faellig || alt.spalte)) a.spalte = "offen";
+    if (!alt) {
+      a.angelegtVon = a.angelegtVon || (Familie.ich ? Familie.ich() : null);
+      a.angelegtAm = a.angelegtAm || Familie.heute();
+    }
     if (!alt || alt.start !== a.start || alt.wiederholung.art !== a.wiederholung.art ||
         alt.wiederholung.intervall !== a.wiederholung.intervall) {
       // Wiederkehrend: nächster Termin ab heute. Einmalig: das gewählte Datum, auch in der Vergangenheit.
@@ -161,8 +195,9 @@
   function erledigen(id, personId) {
     var liste = alle();
     var a = liste.find(function (x) { return x.id === id; });
-    if (!a || !a.faellig) return null;
-    a.verlauf.push({ datum: a.faellig, erledigtAm: Familie.heute(), personId: personId || a.personId || null });
+    if (!a || (!a.faellig && !a.spalte)) return null;
+    a.verlauf.push({ datum: a.faellig || null, erledigtAm: Familie.heute(), personId: personId || a.personId || null, spalte: a.spalte || null });
+    a.spalte = null;
     if (a.verlauf.length > 50) a.verlauf = a.verlauf.slice(-50);
     a.faellig = a.wiederholung.art === "keine" ? null : vorkommenAb(a, a.faellig, false);
     alleSpeichern(liste);
@@ -175,19 +210,123 @@
     var a = liste.find(function (x) { return x.id === id; });
     if (!a || !a.verlauf.length) return null;
     var letzter = a.verlauf.pop();
-    a.faellig = letzter.datum;
+    a.faellig = letzter.datum || null;
+    a.spalte = letzter.spalte || null;
     alleSpeichern(liste);
     return a;
   }
 
   /* Status einer offenen Aufgabe relativ zu heute. */
   function status(a) {
-    if (!a.faellig) return "erledigt";
+    if (!a.faellig) return a.spalte ? "ohne" : "erledigt";
     var t = tageBis(a.faellig);
     if (t < 0) return "ueberfaellig";
     if (t === 0) return "heute";
     if (t <= a.erinnerungTage) return "bald";
     return "spaeter";
+  }
+
+  /* ---------- Board (Kanban) ---------- */
+
+  /* Sonntag der laufenden Woche (Mo–So). */
+  function wochenEnde(heuteIso) {
+    var d = Familie.ausIso(heuteIso || Familie.heute());
+    return Familie.isoDatum(new Date(d.getFullYear(), d.getMonth(), d.getDate() + (7 - d.getDay()) % 7));
+  }
+
+  function zuletztErledigt(a) {
+    return a.verlauf.length ? a.verlauf[a.verlauf.length - 1].erledigtAm : null;
+  }
+
+  /* In welcher Spalte steht die Aufgabe? null = nicht auf dem Board (Routine, die erst später dran ist,
+     oder vor längerer Zeit erledigt). Routinen erscheinen von selbst in "Diese Woche", wenn sie fällig werden.
+     Einmalige: gewählte Spalte, sonst nach Datum. Was heute fällig oder überfällig ist, rutscht aus "Offen"
+     immer nach "Diese Woche", damit nichts untergeht. */
+  function spalteVon(a, heuteIso) {
+    var heute = heuteIso || Familie.heute();
+    var ende = wochenEnde(heute);
+    if (!a.faellig && !a.spalte) {
+      var am = zuletztErledigt(a);
+      if (a.wiederholung.art !== "keine" || !am) return null;
+      return (Familie.ausIso(heute) - Familie.ausIso(am)) / 86400000 <= ERLEDIGT_TAGE ? "erledigt" : null;
+    }
+    if (a.wiederholung.art !== "keine") return a.faellig <= ende ? "woche" : null;
+    if (a.spalte === "laeuft" || a.spalte === "woche") return a.spalte;
+    if (a.spalte === "offen") return a.faellig && a.faellig <= heute ? "woche" : "offen";
+    return a.faellig && a.faellig <= ende ? "woche" : "offen";
+  }
+
+  /* Aufgaben einer Liste nach Spalten sortiert: wichtig zuerst, dann nach Datum (ohne Datum zuletzt). */
+  function board(liste, heuteIso) {
+    var b = { offen: [], woche: [], laeuft: [], erledigt: [] };
+    liste.forEach(function (a) { var s = spalteVon(a, heuteIso); if (s) b[s].push(a); });
+    ["offen", "woche", "laeuft"].forEach(function (k) {
+      b[k].sort(function (x, y) {
+        if (x.wichtig !== y.wichtig) return x.wichtig ? -1 : 1;
+        var dx = x.faellig || "9999", dy = y.faellig || "9999";
+        return dx < dy ? -1 : dx > dy ? 1 : x.titel.localeCompare(y.titel);
+      });
+    });
+    b.erledigt.sort(function (x, y) { return zuletztErledigt(x) < zuletztErledigt(y) ? 1 : -1; });
+    return b;
+  }
+
+  /* Karte in eine Spalte ziehen. Liefert { ok, aufgabe } oder { ok: false, grund }. */
+  function verschieben(id, ziel) {
+    var a = holen(id);
+    if (!a) return { ok: false, grund: "weg" };
+    var von = spalteVon(a);
+    if (von === ziel) return { ok: true, aufgabe: a };
+    if (a.wiederholung.art !== "keine") {
+      if (ziel === "erledigt") return { ok: true, aufgabe: erledigen(id) };
+      if (von === "erledigt") return { ok: true, aufgabe: rueckgaengig(id) };
+      return { ok: false, grund: "routine" };
+    }
+    if (ziel === "erledigt") return { ok: true, aufgabe: erledigen(id) };
+    if (ziel === "offen" && a.faellig && a.faellig <= Familie.heute()) return { ok: false, grund: "faellig" };
+    if (von === "erledigt") rueckgaengig(id);
+    return { ok: true, aufgabe: speichern({ id: id, spalte: ziel }) };
+  }
+
+  function schritteAendern(id, fn) {
+    var a = holen(id);
+    if (!a) return null;
+    var schritte = a.schritte.map(function (s) { return Object.assign({}, s); });
+    fn(schritte);
+    return speichern({ id: id, schritte: schritte });
+  }
+
+  function schrittHinzufuegen(id, text) {
+    text = String(text || "").trim();
+    if (!text) return holen(id);
+    return schritteAendern(id, function (l) { l.push({ id: Familie.id(), text: text, erledigt: false }); });
+  }
+
+  function schrittAendern(id, sid, aenderung) {
+    return schritteAendern(id, function (l) {
+      var s = l.find(function (x) { return x.id === sid; });
+      if (s) Object.assign(s, aenderung);
+    });
+  }
+
+  function schrittLoeschen(id, sid) {
+    return schritteAendern(id, function (l) {
+      var i = l.findIndex(function (x) { return x.id === sid; });
+      if (i >= 0) l.splice(i, 1);
+    });
+  }
+
+  function notizHinzufuegen(id, text, von) {
+    var a = holen(id);
+    text = String(text || "").trim();
+    if (!a || !text) return a;
+    return speichern({ id: id, notizen: a.notizen.concat([{ id: Familie.id(), von: von || null, text: text, zeit: new Date().toISOString() }]) });
+  }
+
+  function notizLoeschen(id, nid) {
+    var a = holen(id);
+    if (!a) return null;
+    return speichern({ id: id, notizen: a.notizen.filter(function (n) { return n.id !== nid; }) });
   }
 
   /* Für Kalender & Co.: alle offenen Termine im Zeitraum (inklusive),
@@ -255,6 +394,16 @@
     tageBis: tageBis,
     vorkommenAb: vorkommenAb,
     termineZwischen: termineZwischen,
-    ics: ics
+    ics: ics,
+    SPALTEN: SPALTEN,
+    wochenEnde: wochenEnde,
+    spalteVon: spalteVon,
+    board: board,
+    verschieben: verschieben,
+    schrittHinzufuegen: schrittHinzufuegen,
+    schrittAendern: schrittAendern,
+    schrittLoeschen: schrittLoeschen,
+    notizHinzufuegen: notizHinzufuegen,
+    notizLoeschen: notizLoeschen
   };
 })();

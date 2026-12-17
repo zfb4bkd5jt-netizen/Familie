@@ -4,7 +4,9 @@
 
   var FILTER_KEY = "familie.aufgaben.geraet.filter";
   var MELDUNG_KEY = "familie.aufgaben.geraet.letzteMeldung";
+  var ANSICHT_KEY = "familie.aufgaben.geraet.ansicht";
   var filter = Familie.laden(FILTER_KEY, "alle");
+  var ansicht = location.hash === "#board" ? "board" : Familie.laden(ANSICHT_KEY, "liste");
 
   var $ = function (sel) { return document.querySelector(sel); };
   var liste = $("#liste");
@@ -63,7 +65,7 @@
     var st = Aufgaben.status(a);
     var kat = Aufgaben.KATEGORIEN[a.kategorie];
     var meta = el("div", { class: "meta" }, [
-      el("span", { class: st === "ueberfaellig" ? "warn" : "", text: a.faellig ? datumText(a.faellig) : "erledigt" }),
+      el("span", { class: st === "ueberfaellig" ? "warn" : "", text: a.faellig ? datumText(a.faellig) : st === "ohne" ? "ohne Datum" : "erledigt" }),
       personChip(a.personId),
       rhythmusText(a.wiederholung) ? el("span", { text: rhythmusText(a.wiederholung) }) : null
     ]);
@@ -99,11 +101,22 @@
     });
   }
 
+  function ansichtZeichnen() {
+    document.body.classList.toggle("mit-board", ansicht === "board");
+    [].forEach.call(document.querySelectorAll("#ansicht button"), function (b) {
+      b.setAttribute("aria-pressed", String(b.dataset.ansicht === ansicht));
+    });
+    $("#liste").hidden = ansicht === "board";
+    $("#board-bereich").hidden = ansicht !== "board";
+  }
+
   function zeichnen() {
     if (filter !== "alle" && filter !== "offen" && !Familie.person(filter)) filter = "alle";
     filterZeichnen();
+    ansichtZeichnen();
+    if (ansicht === "board" && window.AufgabenBoard) { AufgabenBoard.zeichnen(); return; }
     var alle = Aufgaben.alle().filter(passtZumFilter);
-    var gruppen = { ueberfaellig: [], heute: [], bald: [], spaeter: [], erledigt: [] };
+    var gruppen = { ueberfaellig: [], heute: [], bald: [], spaeter: [], ohne: [], erledigt: [] };
     alle.forEach(function (a) { gruppen[Aufgaben.status(a)].push(a); });
     Object.keys(gruppen).forEach(function (g) {
       gruppen[g].sort(function (x, y) { return (x.faellig || "") < (y.faellig || "") ? -1 : 1; });
@@ -119,7 +132,7 @@
       ]));
       return;
     }
-    var titel = { ueberfaellig: "Überfällig", heute: "Heute", bald: "Bald fällig", spaeter: "Später", erledigt: "Zuletzt erledigt" };
+    var titel = { ueberfaellig: "Überfällig", heute: "Heute", bald: "Bald fällig", spaeter: "Später", ohne: "Ohne Datum", erledigt: "Zuletzt erledigt" };
     var irgendwas = false;
     Object.keys(titel).forEach(function (g) {
       if (!gruppen[g].length) return;
@@ -177,10 +190,11 @@
   function werteSetzen(a) {
     var f = form.elements;
     f.id.value = a.id || "";
+    f.spalte.value = a.spalte || "";
     f.titel.value = a.titel || "";
     f.kategorie.value = a.kategorie || "sonstiges";
     f.personId.value = a.personId || "";
-    f.start.value = a.start || Familie.heute();
+    f.start.value = a.start === undefined ? Familie.heute() : a.start || "";
     f.art.value = (a.wiederholung && a.wiederholung.art) || "keine";
     f.intervall.value = (a.wiederholung && a.wiederholung.intervall) || 1;
     f.erinnerungTage.value = a.erinnerungTage !== undefined ? a.erinnerungTage : 1;
@@ -190,8 +204,10 @@
 
   var gezeigtesDatum = null;
 
-  function formularOeffnen(a) {
-    gezeigtesDatum = a ? a.faellig || a.start : null;
+  /* vorgaben (nur bei neuen): z. B. { spalte: "laeuft", start: null } vom Board */
+  function formularOeffnen(a, vorgaben) {
+    gezeigtesDatum = a ? a.faellig || a.start || "" : null;
+    $("#f-start-label").textContent = ansicht === "board" ? "Wann bzw. bis wann? (darf leer bleiben)" : "Wann (erstes Mal)?";
     optionenFuellen();
     $("#formular-titel").textContent = a ? "Bearbeiten" : "Neue Aufgabe";
     $("#loeschen").hidden = !a;
@@ -211,7 +227,7 @@
     }
     // Bei bestehenden Aufgaben das nächste Fälligkeitsdatum anzeigen, damit
     // man einen einzelnen Termin direkt verschieben kann.
-    werteSetzen(a ? Object.assign({}, a, { start: a.faellig || a.start }) : {});
+    werteSetzen(a ? Object.assign({}, a, { start: a.faellig || a.start || null }) : vorgaben || {});
     formDialog.showModal();
     if (!a) form.elements.titel.focus();
   }
@@ -219,7 +235,16 @@
   form.elements.art.addEventListener("change", einheitAktualisieren);
   form.elements.intervall.addEventListener("input", einheitAktualisieren);
   $("#abbrechen").addEventListener("click", function () { formDialog.close(); });
-  $("#neu").addEventListener("click", function () { formularOeffnen(null); });
+  $("#neu").addEventListener("click", function () {
+    formularOeffnen(null, ansicht === "board" ? { start: null } : null);
+  });
+  [].forEach.call(document.querySelectorAll("#ansicht button"), function (b) {
+    b.addEventListener("click", function () {
+      ansicht = b.dataset.ansicht;
+      Familie.speichern(ANSICHT_KEY, ansicht);
+      zeichnen();
+    });
+  });
 
   form.addEventListener("submit", function (ev) {
     ev.preventDefault();
@@ -227,7 +252,8 @@
     var alt = f.id.value ? Aufgaben.holen(f.id.value) : null;
     // Datum nicht angefasst -> Start und nächsten Termin unverändert lassen
     var start = alt && f.start.value === gezeigtesDatum ? alt.start : f.start.value;
-    Aufgaben.speichern({
+    if (!start && f.art.value !== "keine") start = Familie.heute();   // Routinen brauchen ein Datum
+    var daten = {
       id: f.id.value || undefined,
       titel: f.titel.value,
       kategorie: f.kategorie.value,
@@ -236,7 +262,9 @@
       wiederholung: { art: f.art.value, intervall: f.intervall.value },
       erinnerungTage: f.erinnerungTage.value,
       notiz: f.notiz.value
-    });
+    };
+    if (!alt && f.spalte.value) daten.spalte = f.spalte.value;
+    Aufgaben.speichern(daten);
     formDialog.close();
     zeichnen();
   });
@@ -354,6 +382,17 @@
   window.addEventListener("storage", zeichnen);
   window.addEventListener("familie:aktualisiert", function () { zeichnen(); if (einstellungen.open) personenZeichnen(); });
   document.addEventListener("visibilitychange", function () { if (!document.hidden) { zeichnen(); erinnern(false); } });
+
+  /* Für das Board (board.js) */
+  window.AufgabenUI = {
+    el: el,
+    datumText: datumText,
+    rhythmusText: rhythmusText,
+    passtZumFilter: passtZumFilter,
+    formularOeffnen: formularOeffnen,
+    hinweis: hinweis,
+    zeichnen: zeichnen
+  };
 
   zeichnen();
   erinnern(false);
