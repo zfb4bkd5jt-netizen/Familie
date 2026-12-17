@@ -55,6 +55,14 @@
       vorher: "Morgen ab 17 Uhr Straßen-Weihnachtsfeier am Rothenberg: Würstchen stehen auf der LIDL-Liste für den Wocheneinkauf, Becher für Glühwein/Punsch bereitstellen" }
   ];
 
+  /* Kita-Termine von Tilda (AWO FaZ Dreisbach, Nachrichten aus Kindy), gleiches Format wie FAMILIENTERMINE.
+     Erscheinen in der Heute-Karte und in der Push (Hinweis-id "kita-<datum>-<id>") und in der Übersicht bei Tilda. */
+  var KITATERMINE = [
+    { datum: "2026-12-18", id: "teamsitzung", symbol: "🧸", text: "Tilda: Teamsitzung in der Kita, Tilda bis 14:00 Uhr abholen (Betreuung danach nur, wenn vorher beim Personal angemeldet)",
+      vorher: "Morgen Teamsitzung in der Kita: Tilda bis 14 Uhr abholen. Falls Betreuung ab 14 Uhr nötig ist, rechtzeitig dem Personal Bescheid geben" },
+    { datum: "2026-12-22", id: "weihnachtsfeier", symbol: "🎄", text: "Tilda: Weihnachtsfeier in der Kita (gruppenintern)" }
+  ];
+
   /* Einzelne Schultermine von Benno (Klasse 1b, Standort Hubenfeld) aus dem Elternbrief vom 02.10.2026.
      Erscheinen am Tag selbst in der Heute-Karte und in der Morgen-Push, am Vorabend in der Abend-Push.
      vorher: zusätzlicher Hinweis am Tag davor (für Dinge, die man vorbereiten muss).
@@ -124,6 +132,21 @@
     return aus;
   }
 
+  /* Kita-Termine als Hinweise für einen Tag (wie Schultermine). */
+  function kitatermine(iso, liste) {
+    var aus = [];
+    (liste || KITATERMINE).forEach(function (t) {
+      if (t.datum === iso) aus.push({ id: "kita-" + t.datum + "-" + t.id, symbol: t.symbol, text: t.text, datum: t.datum });
+      if (t.vorher && plusTag(t.datum, -1) === iso) aus.push({ id: "kita-vorher-" + t.datum + "-" + t.id, symbol: t.symbol, text: t.vorher, datum: t.datum });
+    });
+    return aus;
+  }
+
+  /* Kommende Kita-Termine ab einem Tag, sortiert (für die Übersicht bei Tilda). */
+  function kommendeKitatermine(ab, liste) {
+    return kommendeSchultermine(ab, liste || KITATERMINE);
+  }
+
   /* Kommende Schultermine ab einem Tag, sortiert (für die Übersicht). */
   function kommendeSchultermine(ab, liste) {
     return (liste || SCHULTERMINE).filter(function (t) { return t.datum >= ab; })
@@ -150,7 +173,7 @@
       if (h.googleTitel && g.some(function (t) { return h.googleTitel.test(t.titel); })) return false;
       return true;
     });
-    return liste ? feste : feste.concat(schultermine(iso), familientermine(iso));
+    return liste ? feste : feste.concat(schultermine(iso), kitatermine(iso), familientermine(iso));
   }
 
   /* Essen des Tages aus dem Essensplan ({gerichte, plan}). */
@@ -184,5 +207,5 @@
     });
   }
 
-  global.HeuteLogik = { FAMILIENTERMINE: FAMILIENTERMINE, familientermine: familientermine, SCHULTERMINE: SCHULTERMINE, OGS_FERIEN: OGS_FERIEN, schultermine: schultermine, kommendeSchultermine: kommendeSchultermine, FERIEN: FERIEN, FERIEN_BEKANNT_BIS: FERIEN_BEKANNT_BIS, HINWEISE: HINWEISE, hinweise: hinweise, inFerien: inFerien, essen: essen, termine: termine, wochentag: wochentag };
+  global.HeuteLogik = { KITATERMINE: KITATERMINE, kitatermine: kitatermine, kommendeKitatermine: kommendeKitatermine, FAMILIENTERMINE: FAMILIENTERMINE, familientermine: familientermine, SCHULTERMINE: SCHULTERMINE, OGS_FERIEN: OGS_FERIEN, schultermine: schultermine, kommendeSchultermine: kommendeSchultermine, FERIEN: FERIEN, FERIEN_BEKANNT_BIS: FERIEN_BEKANNT_BIS, HINWEISE: HINWEISE, hinweise: hinweise, inFerien: inFerien, essen: essen, termine: termine, wochentag: wochentag };
 })(typeof window !== "undefined" ? window : globalThis);

@@ -82,6 +82,8 @@
     if (sp) inhalt.appendChild(sp);
     var sj = schuljahr(kind);
     if (sj) inhalt.appendChild(sj);
+    var kj = kitajahr(kind);
+    if (kj) inhalt.appendChild(kj);
     inhalt.appendChild(abgelegt(kind, d));
   }
 
@@ -313,6 +315,23 @@
       }).join(", ") + ". In den Weihnachtsferien keine." }));
     }
     box.appendChild(el("p", { class: "leise klein", text: "Aus dem Elternbrief vom 02.10.2026. Erscheint am Tag in Heute und in den Benachrichtigungen." }));
+    return box;
+  }
+
+  /* Kita-Termine aus Kindy-Nachrichten (heute/heute-logik.js), nur bei Tilda. */
+  function kitajahr(kind) {
+    var L = window.HeuteLogik;
+    if (!L || !L.kommendeKitatermine || !/tilda/i.test(kind.name)) return null;
+    var termine = L.kommendeKitatermine(Familie.heute());
+    if (!termine.length) return null;
+    var box = el("section", {}, [el("h2", { text: "Kita-Termine" })]);
+    termine.forEach(function (t) {
+      box.appendChild(el("div", { class: "karte termin" }, [
+        el("span", { class: "wann", text: kurzDatum(t.datum) }),
+        el("span", { class: "was", text: t.symbol + " " + t.text.replace(/^Tilda:\s*/, "") })
+      ]));
+    });
+    box.appendChild(el("p", { class: "leise klein", text: "Aus Nachrichten der Kita. Erscheint am Tag in Heute und in den Benachrichtigungen." }));
     return box;
   }
 

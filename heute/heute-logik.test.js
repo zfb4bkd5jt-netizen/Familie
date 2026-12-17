@@ -117,3 +117,17 @@ test("Familientermin Straßen-Weihnachtsfeier 18.12. mit Vorabend-Hinweis", () =
   const alle = L.FAMILIENTERMINE.map(t => t.datum + "-" + t.id);
   assert.strictEqual(new Set(alle).size, alle.length);
 });
+
+test("Kita-Termine Tilda: Teamsitzung 18.12. mit Vorabend, Weihnachtsfeier 22.12.", () => {
+  const ids = iso => L.hinweise(iso).map(h => h.id);
+  assert.ok(ids("2026-12-18").includes("kita-2026-12-18-teamsitzung"));
+  assert.ok(ids("2026-12-18").includes("familie-2026-12-18-strassenfeier"));   // bleibt
+  assert.ok(ids("2026-12-17").includes("kita-vorher-2026-12-18-teamsitzung"));
+  assert.ok(L.hinweise("2026-12-18").some(h => /14:00/.test(h.text)));
+  assert.ok(ids("2026-12-22").includes("kita-2026-12-22-weihnachtsfeier"));
+  assert.ok(ids("2026-12-22").includes("schule-2026-12-22"));                  // Bennos letzter Schultag bleibt
+  assert.ok(!L.kommendeSchultermine("2026-12-12").some(t => t.id === "teamsitzung")); // nicht bei Benno
+  assert.deepStrictEqual(L.kommendeKitatermine("2026-12-19").map(t => t.id), ["weihnachtsfeier"]);
+  const alle = L.KITATERMINE.map(t => t.datum + "-" + t.id);
+  assert.strictEqual(new Set(alle).size, alle.length);
+});
