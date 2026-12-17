@@ -106,7 +106,7 @@
       ]));
       var kopf = el("div", { class: "sp-kopf" }, [
         el("span", { class: "pkt", style: "background:" + sp.farbe }),
-        el("span", { class: "sp-name", text: sp.name }),
+        el("span", { class: "sp-name" }, [el("span", { class: "lang", text: sp.name }), el("span", { class: "kurz", text: sp.kurz })]),
         el("span", { class: "z", text: String(b[sp.id].length) })
       ]);
       if (sp.id !== "erledigt") {
