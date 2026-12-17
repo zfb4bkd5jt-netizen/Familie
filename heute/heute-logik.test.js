@@ -111,6 +111,9 @@ test("Elternbrief 17.12.: Ganztagskonferenz 09.02. und Schulstart 07.01.", () =>
   const ids = iso => L.hinweise(iso).map(h => h.id);
   assert.ok(ids("2026-12-17").includes("schule-2026-12-17-bedarfsabfrage"));
   assert.ok(ids("2026-12-17").includes("schule-2026-12-17"));              // Waffeltag bleibt
+  assert.ok(ids("2026-12-21").includes("schule-vorher-2026-12-22-bedarfsabfrage"));
+  assert.ok(ids("2026-12-22").includes("schule-2026-12-22-bedarfsabfrage"));
+  assert.ok(ids("2026-12-22").includes("schule-2026-12-22"));              // letzter Schultag bleibt
   assert.ok(ids("2027-01-06").includes("schule-vorher-2027-01-07"));
   assert.ok(ids("2027-01-07").includes("schule-2027-01-07-anmeldung-0902"));
   assert.ok(ids("2027-02-08").includes("schule-vorher-2027-02-09"));
