@@ -173,7 +173,7 @@
     function startInfos() {
       var heute = Familie.heute(), jetzt = new Date();
       var essen = Familie.laden("familie.essen.v1", null);
-      // Einkauf: offene Artikel der laufenden Woche, die zwei vollsten Listen
+      // Einkauf: offene Artikel der durchgehenden Liste, die zwei vollsten Listen
       try {
         var offen = EssenLogik.offeneProListe(essen, jetzt);
         var namen = {}; EssenLogik.EINKAUFSLISTEN.forEach(function (l) { namen[l[0]] = l[1]; });

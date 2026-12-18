@@ -374,7 +374,7 @@
       case 'offen': return `${v.wer} hat ${a} wieder offen gesetzt`;
       case 'entfernt': return `${v.wer} hat ${a} von ${l || 'der Liste'} genommen`;
       case 'geaendert': return `${v.wer} hat ${v.vorher ? '„' + v.vorher + '“' : 'einen Eintrag'} in ${a} geändert`;
-      case 'verschoben': return `${v.wer} hat ${a} ${v.von ? 'von ' + listenName(v.von) + ' ' : ''}nach ${l} verschoben${v.nurWoche ? ' (nur diese Woche)' : ''}`;
+      case 'verschoben': return `${v.wer} hat ${a} ${v.von ? 'von ' + listenName(v.von) + ' ' : ''}nach ${l} verschoben${v.nurWoche ? ' (nur dieses Mal)' : ''}`;
       case 'geplant': return `${v.wer} hat ${a} für ${v.tag} geplant (Zutaten auf die Liste)`;
       case 'ungeplant': if (v.behalten) return `${v.wer} hat ${a} am ${v.tag} aus dem Plan genommen (Einkaufsliste bleibt)`;
         return `${v.wer} hat ${a} am ${v.tag} aus dem Plan genommen (Zutaten von der Liste)`;
@@ -672,41 +672,172 @@
     return namen;
   }
 
-  // Für die Startseite: wie viele Artikel sind auf jeder Einkaufsliste der laufenden Einkaufswoche
-  // noch offen? Rechnet so wie die Einkaufsseite (Plan-Zutaten, eigene Artikel, Übertrag, Listen).
+  // ---------- Eine durchgehende Einkaufsliste (seit 18.12.2026) ----------
+  // Gespeichert wird weiter in Wochen-Töpfen daten.einkauf[k] (k = Wochenbeginn, Freitag), damit Abgleich,
+  // Vorrat, Siri und Statistik so bleiben. Angezeigt wird alles zusammen: jede Zutat aus dem Plan und jeder
+  // eingetragene Artikel, bis er abgehakt oder gestrichen ist. Der Haken liegt in der Woche, aus der der
+  // Artikel stammt: abgehakt[schluessel] = Zeitpunkt (ISO). Ältere Haken (true, Übertrag "k>schluessel") gelten weiter.
+  const TAGE_KURZ = ['So', 'Mo', 'Di', 'Mi', 'Do', 'Fr', 'Sa'];
+  const istWoche = k => /^\d{4}-\d\d-\d\d$/.test(k);
+
+  // Welche Mahlzeiten zählen an Tag d? Abend immer, Mittag am Wochenende oder wenn dort etwas geplant ist,
+  // Nachmittag nur, wenn er eingeschaltet ist (wie im Reiter „Woche“).
+  function mahlzeitenAmTag(daten, d) {
+    const tag = (daten.plan || {})[isoDatum(d)] || {};
+    return ['mittag', 'nachmittag', 'abend'].filter(m => m === 'abend' ||
+      (m === 'mittag' && (d.getDay() === 0 || d.getDay() === 6 || tag.mittag != null)) ||
+      (m === 'nachmittag' && !!daten.nachmittag));
+  }
+
+  // Alles, was Woche k auf die Liste bringt: Zutaten aus dem Plan (mit Änderungen) und eingetragene Artikel.
+  function eigenePosten(daten, k) {
+    const plan = daten.plan || {}, e = (daten.einkauf || {})[k] || {};
+    const plaetze = wochenTage(new Date(k + 'T00:00')).flatMap(d => mahlzeitenAmTag(daten, d).map(m =>
+      ({ platz: isoDatum(d) + '|' + m, id: (plan[isoDatum(d)] || {})[m] }))).filter(p => p.id);
+    const auswahl = planMitAuswahl(plaetze, daten.gerichte || [], daten.ohne || {});
+    const extra = (e.extra || []).map(x => ({ ...x, gerichte: x.fuer ? [x.fuer] : [], extra: true }));
+    return [...aenderungenAnwenden(einkaufslisteBilden(auswahl.ids, auswahl.gerichte), e.geaendert), ...extra];
+  }
+
+  // Wann wurde Posten s aus Woche k abgehakt? ISO-Zeit, true (früher ohne Zeit) oder null.
+  function abgehaktAm(daten, k, s) {
+    const einkauf = daten.einkauf || {};
+    const eigen = ((einkauf[k] || {}).abgehakt || {})[s];
+    if (eigen) return eigen;
+    for (const w of Object.keys(einkauf)) {
+      if (w <= k) continue;
+      const v = ((einkauf[w] || {}).abgehakt || {})[k + '>' + s];
+      if (v) return v;
+    }
+    return null;
+  }
+
+  // Wochen, aus denen die Liste besteht: ab daten.uebertragAb (Beginn der App-Liste) bis zur letzten Woche
+  // mit geplantem Essen oder eingetragenen Artikeln, mindestens bis zur laufenden Woche.
+  function listenWochen(daten, heute, beginn = 5) {
+    const aktuell = isoDatum(wochenStart(heute, beginn));
+    const ab = daten.uebertragAb && daten.uebertragAb < aktuell ? isoDatum(wochenStart(new Date(daten.uebertragAb + 'T00:00'), beginn)) : aktuell;
+    let bis = aktuell;
+    for (const iso of Object.keys(daten.plan || {})) {
+      if (!istWoche(iso) || !Object.keys(daten.plan[iso] || {}).length) continue;
+      const w = isoDatum(wochenStart(new Date(iso + 'T00:00'), beginn));
+      if (w > bis) bis = w;
+    }
+    for (const [w, e] of Object.entries(daten.einkauf || {})) if (istWoche(w) && w > bis && ((e || {}).extra || []).length) bis = w;
+    const wochen = [], d = new Date(ab + 'T00:00');
+    while (isoDatum(d) <= bis) { wochen.push(isoDatum(d)); d.setDate(d.getDate() + 7); }
+    return wochen;
+  }
+
+  // Gericht → erster Tag in Woche k, an dem es geplant ist ("Mo").
+  // mitDatum: für Wochen außer der laufenden mit Datum ("Sa 26.12."), damit klar ist, welcher Samstag.
+  function gerichtTage(daten, k, mitDatum) {
+    const tage = new Map(), plan = daten.plan || {};
+    for (const d of wochenTage(new Date(k + 'T00:00'))) {
+      for (const m of mahlzeitenAmTag(daten, d)) {
+        const g = gerichtVon(daten, (plan[isoDatum(d)] || {})[m]);
+        if (g && !tage.has(g.name)) tage.set(g.name, TAGE_KURZ[d.getDay()] + (mitDatum ? ` ${d.getDate()}.${d.getMonth() + 1}.` : ''));
+      }
+    }
+    return tage;
+  }
+
+  // Die ganze Liste. heute: Date. o: { wochenbeginn (5), standard ('lidl'), jetzt }.
+  // Ergebnis: { offen: [posten], erledigt: [posten] } – erledigt = heute abgehakt, alles früher Abgehakte fällt weg.
+  // Gleiche Zutat aus mehreren Wochen wird zu einer Zeile zusammengezählt; posten.teile sagt, woher sie stammt
+  // ([{herkunft, schluessel}]), posten.info nennt die Gerichte mit Tag („Mo Nasi Goreng“, andere Wochen „Mo 28.12. Suppe“).
+  // Vorgemerkte Artikel (Termine) erscheinen erst ab ihrer Woche.
+  function gesamtListe(daten, heute, o = {}) {
+    const beginn = o.wochenbeginn == null ? 5 : o.wochenbeginn, standard = o.standard || 'lidl';
+    const heuteIso = isoDatum(heute), aktuell = isoDatum(wochenStart(heute, beginn));
+    const einkauf = daten.einkauf || {};
+    const offen = new Map(), erledigt = new Map();
+    for (const w of listenWochen(daten, heute, beginn)) {
+      const e = einkauf[w] || {}, tage = gerichtTage(daten, w, w !== aktuell);
+      for (const p of eigenePosten(daten, w)) {
+        if (p.extra && String(p.id).startsWith('vorgemerkt-') && w > aktuell) continue;
+        const am = abgehaktAm(daten, w, p.schluessel);
+        const heuteAbgehakt = typeof am === 'string' && isoDatum(new Date(am)) === heuteIso;
+        if (am && !heuteAbgehakt) continue;
+        const liste = listeBestimmen(p, e.listen, daten.zuordnung, standard);
+        const ziel = am ? erledigt : offen;
+        const key = (p.extra ? w + '#' : '') + p.schluessel + '@' + liste;
+        const info = p.gerichte.map(g => (tage.has(g) && !p.extra ? tage.get(g) + ' ' : '') + g);
+        const teil = { herkunft: w, schluessel: p.schluessel };
+        const da = ziel.get(key);
+        if (!da) {
+          ziel.set(key, { ...p, liste, herkunft: w, pid: key, teile: [teil], info, abgehaktAm: am || null });
+          continue;
+        }
+        const a = basisEinheit(da), b = basisEinheit(p);
+        const menge = a.menge != null && b.menge != null ? a.menge + b.menge : (a.menge != null ? a.menge : b.menge);
+        Object.assign(da, schoeneEinheit({ ...da, menge, einheit: a.einheit }));
+        if (p.name.length > da.name.length) da.name = p.name;
+        da.gerichte = [...new Set([...da.gerichte, ...p.gerichte])];
+        da.info = [...new Set([...da.info, ...info])];
+        da.teile.push(teil);
+        if (am && (!da.abgehaktAm || am > da.abgehaktAm)) da.abgehaktAm = am;
+      }
+    }
+    return { offen: [...offen.values()], erledigt: [...erledigt.values()] };
+  }
+
+  // Haken setzen (an = true) oder wegnehmen für alle Teile einer Zeile.
+  function postenAbhaken(daten, teile, an, jetzt = new Date()) {
+    daten.einkauf = daten.einkauf || {};
+    for (const t of teile) {
+      const e = daten.einkauf[t.herkunft] || (daten.einkauf[t.herkunft] = { abgehakt: {}, extra: [] });
+      e.abgehakt = e.abgehakt || {};
+      if (an) { e.abgehakt[t.schluessel] = jetzt.toISOString(); continue; }
+      delete e.abgehakt[t.schluessel];
+      for (const w of Object.keys(daten.einkauf)) {
+        const h = (daten.einkauf[w] || {}).abgehakt;
+        if (h) delete h[t.herkunft + '>' + t.schluessel];
+      }
+    }
+  }
+
+  // Verlauf aller Wochen zusammen, nur die letzten `tage` Tage.
+  function verlaufGesamt(daten, jetzt = new Date(), tage = 14) {
+    const grenze = new Date(jetzt.getTime() - tage * 86400000).toISOString();
+    return Object.values(daten.einkauf || {}).flatMap(e => (e && Array.isArray(e.verlauf) ? e.verlauf : []))
+      .filter(v => v && v.zeit >= grenze);
+  }
+
+  // Für die Statistik: Was wurde in welcher Woche gekauft (abgehakt)? Gezählt wird die Woche, in der der
+  // Haken gesetzt wurde; ältere Haken ohne Zeit zählen in der Woche, in der sie stehen.
+  // Ergebnis: { "YYYY-MM-DD": [posten mit liste] }.
+  function gekauftNachWochen(daten, o = {}) {
+    const beginn = o.wochenbeginn == null ? 5 : o.wochenbeginn, standard = o.standard || 'lidl';
+    const einkauf = daten.einkauf || {}, cache = new Map(), ergebnis = {};
+    const postenVon = h => {
+      if (!cache.has(h)) cache.set(h, new Map(eigenePosten(daten, h).map(p => [p.schluessel, p])));
+      return cache.get(h);
+    };
+    for (const k of Object.keys(einkauf).filter(istWoche).sort()) {
+      for (const [key, wert] of Object.entries((einkauf[k] || {}).abgehakt || {})) {
+        if (!wert) continue;
+        const m = /^(\d{4}-\d\d-\d\d)>(.*)$/.exec(key);
+        const h = m ? m[1] : k, s = m ? m[2] : key;
+        const woche = !m && typeof wert === 'string' ? isoDatum(wochenStart(new Date(wert), beginn)) : k;
+        const p = postenVon(h).get(s);
+        if (!p) continue;
+        (ergebnis[woche] = ergebnis[woche] || []).push({ ...p, herkunft: h, liste: listeBestimmen(p, (einkauf[h] || {}).listen, daten.zuordnung, standard) });
+      }
+    }
+    return ergebnis;
+  }
+
+  // Für die Startseite: wie viele Artikel stehen auf jeder Einkaufsliste noch offen?
   // heute: Date. o: { wochenbeginn (5 = Fr), standard ('lidl') }. Liefert { lidl: 7, dm: 2, … } (nur > 0).
   function offeneProListe(daten, heute, o = {}) {
-    const beginn = o.wochenbeginn == null ? 5 : o.wochenbeginn, standard = o.standard || 'lidl';
     if (!daten || !daten.plan) return {};
-    const start = wochenStart(heute, beginn);
-    // Am letzten Tag der Woche wird schon die nächste geplant und gezeigt (wie auf der Einkaufsseite).
-    if (heute.getDay() === (beginn + 6) % 7) start.setDate(start.getDate() + 7);
-    const k = isoDatum(start), einkauf = daten.einkauf || {};
-    const mahlzeiten = d => ['mittag', 'nachmittag', 'abend'].filter(m => m === 'abend' ||
-      (m === 'mittag' && (d.getDay() === 0 || d.getDay() === 6 || ((daten.plan[isoDatum(d)] || {}).mittag != null))) ||
-      (m === 'nachmittag' && !!daten.nachmittag));
-    const eigene = w => {
-      const plaetze = wochenTage(new Date(w + 'T00:00')).flatMap(d => mahlzeiten(d).map(m =>
-        ({ platz: isoDatum(d) + '|' + m, id: (daten.plan[isoDatum(d)] || {})[m] }))).filter(p => p.id);
-      const auswahl = planMitAuswahl(plaetze, daten.gerichte || [], daten.ohne || {});
-      const extra = ((einkauf[w] || {}).extra || []).map(x => ({ ...x, extra: true }));
-      return [...aenderungenAnwenden(einkaufslisteBilden(auswahl.ids, auswahl.gerichte), (einkauf[w] || {}).geaendert), ...extra];
-    };
-    const wochen = [];
-    const ab = daten.uebertragAb;
-    if (ab && k > ab) { const d = new Date(ab + 'T00:00'); while (isoDatum(d) < k) { wochen.push(isoDatum(d)); d.setDate(d.getDate() + 7); } }
-    wochen.push(k);
-    const hak = (einkauf[k] || {}).abgehakt || {};
     const zahl = {};
-    einkaufMitUebertrag(wochen, eigene, w => (einkauf[w] || {}).abgehakt).forEach(p => {
-      if (hak[p.pid]) return;
-      const liste = listeBestimmen(p, (einkauf[p.herkunft] || {}).listen, daten.zuordnung, standard);
-      zahl[liste] = (zahl[liste] || 0) + 1;
-    });
+    for (const p of gesamtListe(daten, heute, o).offen) zahl[p.liste] = (zahl[p.liste] || 0) + 1;
     return zahl;
   }
 
-  const api = { offeneProListe, zutatenBehalten, VORGEMERKT, vorgemerktEintragen, einkaufsStatistik, platzLoeschen, platzVerschieben, schonErledigt, aenderungenAnwenden, vorschlagsQuellen, vorschlaegeFinden, planMitAuswahl, verlaufEintragen, verlaufText, verlaufNachTagen, GAENGE, gangRaten, gangReihenfolge, gangName, nachGaengen, FREITEXT, freitext, alsFreitext, textAufListe, EINKAUFSLISTEN, KATEGORIEN, istGrundvorrat, kategorieRaten, zutatLesen, zutatSchreiben, isoDatum, wochenStart, wochenTage, isoWoche, einkaufslisteBilden, einkaufMitUebertrag, listeBestimmen, namensSchluessel, eingangLesen, listeAlsText, vorschlagen, normalisiere };
+  const api = { gesamtListe, postenAbhaken, verlaufGesamt, gekauftNachWochen, eigenePosten, mahlzeitenAmTag, abgehaktAm, listenWochen, offeneProListe, zutatenBehalten, VORGEMERKT, vorgemerktEintragen, einkaufsStatistik, platzLoeschen, platzVerschieben, schonErledigt, aenderungenAnwenden, vorschlagsQuellen, vorschlaegeFinden, planMitAuswahl, verlaufEintragen, verlaufText, verlaufNachTagen, GAENGE, gangRaten, gangReihenfolge, gangName, nachGaengen, FREITEXT, freitext, alsFreitext, textAufListe, EINKAUFSLISTEN, KATEGORIEN, istGrundvorrat, kategorieRaten, zutatLesen, zutatSchreiben, isoDatum, wochenStart, wochenTage, isoWoche, einkaufslisteBilden, einkaufMitUebertrag, listeBestimmen, namensSchluessel, eingangLesen, listeAlsText, vorschlagen, normalisiere };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   global.EssenLogik = api;
 })(typeof window !== 'undefined' ? window : globalThis);

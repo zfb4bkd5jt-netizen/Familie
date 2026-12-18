@@ -447,7 +447,7 @@ test('Liste bestimmen: nur diese Woche vor gemerkter Liste', () => {
 test('Verlauf: verschoben mit Herkunft', () => {
   const name = id => ({ lidl: 'LIDL', edeka: 'Edeka' })[id] || id;
   assert.equal(L.verlaufText({ art: 'verschoben', artikel: 'Sahne', von: 'lidl', liste: 'edeka', nurWoche: true, wer: 'Maike' }, name),
-    'Maike hat „Sahne“ von LIDL nach Edeka verschoben (nur diese Woche)');
+    'Maike hat „Sahne“ von LIDL nach Edeka verschoben (nur dieses Mal)');
   assert.equal(L.verlaufText({ art: 'verschoben', artikel: 'Sahne', liste: 'edeka', wer: 'Maike' }, name), 'Maike hat „Sahne“ nach Edeka verschoben');
 });
 
@@ -491,4 +491,79 @@ test('Offene Artikel pro Liste für die Startseite', () => {
   daten.einkauf['2026-12-11'].abgehakt['extra|b'] = true;
   assert.deepEqual(L.offeneProListe(daten, sa), { lidl: 2, dm: 1 });
   assert.deepEqual(L.offeneProListe(null, sa), {});
+});
+
+test('Durchgehende Liste: alle Wochen zusammen, gleiche Zutat zusammengezählt', () => {
+  const daten = {
+    gerichte: [
+      { id: 'g1', name: 'Nudeln', zutaten: [{ id: 'z0', menge: 500, einheit: 'g', name: 'Nudeln' }, { id: 'z1', menge: 2, einheit: '', name: 'Zwiebeln' }] },
+      { id: 'g2', name: 'Suppe', zutaten: [{ id: 'z0', menge: 3, einheit: '', name: 'Zwiebeln' }, { id: 'z1', menge: 1, einheit: 'kg', name: 'Kartoffeln' }] }],
+    plan: { '2026-12-19': { abend: 'g1' }, '2026-12-28': { abend: 'g2' } },   // Sa (Woche 18.12.), Mo (Woche 25.12.)
+    einkauf: {
+      '2026-12-11': { abgehakt: {}, extra: [{ id: 'a', name: 'Butter', liste: 'lidl', schluessel: 'extra|a' }] },
+      '2026-12-18': { abgehakt: {}, extra: [{ id: 'b', name: 'Zahnpasta', liste: 'dm', schluessel: 'extra|b' },
+        { id: 'vorgemerkt-x', name: 'Sekt', liste: 'lidl', schluessel: 'extra|vorgemerkt-x' }] },
+      '2026-12-25': { abgehakt: {}, extra: [{ id: 'vorgemerkt-y', name: 'Wunderkerzen', liste: 'lidl', schluessel: 'extra|vorgemerkt-y' }] }
+    },
+    uebertragAb: '2026-12-11', zuordnung: {}
+  };
+  const fr = new Date(2026, 11, 18, 10);
+  const g = L.gesamtListe(daten, fr);
+  const namen = g.offen.map(p => L.zutatSchreiben(p)).sort();
+  assert.deepEqual(namen, ['1 kg Kartoffeln', '5 Zwiebeln', '500 g Nudeln', 'Butter', 'Sekt', 'Zahnpasta']);
+  const zw = g.offen.find(p => p.name === 'Zwiebeln');
+  assert.deepEqual(zw.info, ['Sa Nudeln', 'Mo 28.12. Suppe']);
+  assert.equal(zw.teile.length, 2);
+  assert.deepEqual(g.erledigt, []);
+  // Vorgemerktes aus einer späteren Woche erscheint erst ab dieser Woche
+  assert.ok(L.gesamtListe(daten, new Date(2026, 11, 25, 9)).offen.some(p => p.name === 'Wunderkerzen'));
+
+  // Abhaken: heute unten bei „erledigt“, am nächsten Tag weg
+  L.postenAbhaken(daten, zw.teile, true, fr);
+  assert.equal(daten.einkauf['2026-12-25'].abgehakt['zwiebel|'], fr.toISOString());
+  const nachher = L.gesamtListe(daten, new Date(2026, 11, 18, 18));
+  assert.ok(!nachher.offen.some(p => p.name === 'Zwiebeln'));
+  assert.deepEqual(nachher.erledigt.map(p => p.name), ['Zwiebeln']);
+  assert.deepEqual(L.gesamtListe(daten, new Date(2026, 11, 19, 8)).erledigt, []);
+  // Wieder offen
+  L.postenAbhaken(daten, zw.teile, false);
+  assert.ok(L.gesamtListe(daten, fr).offen.some(p => p.name === 'Zwiebeln'));
+  assert.deepEqual(L.offeneProListe(daten, fr), { lidl: 5, dm: 1 });
+});
+
+test('Durchgehende Liste: alte Haken (true, Übertrag) gelten weiter', () => {
+  const daten = {
+    gerichte: [], plan: {}, uebertragAb: '2026-12-04', zuordnung: {},
+    einkauf: {
+      '2026-12-04': { abgehakt: { 'extra|a': true }, extra: [{ id: 'a', name: 'Milch', schluessel: 'extra|a' }, { id: 'b', name: 'Brot', schluessel: 'extra|b' }] },
+      '2026-12-11': { abgehakt: { '2026-12-04>extra|b': true }, extra: [{ id: 'c', name: 'Käse', schluessel: 'extra|c' }] }
+    }
+  };
+  const g = L.gesamtListe(daten, new Date(2026, 11, 18, 10));
+  assert.deepEqual(g.offen.map(p => p.name), ['Käse']);
+  assert.deepEqual(g.erledigt, []);
+});
+
+test('Statistik zählt in der Woche, in der abgehakt wurde', () => {
+  const daten = {
+    gerichte: [], plan: {}, zuordnung: {},
+    einkauf: {
+      '2026-12-11': { abgehakt: { 'extra|a': true, 'extra|b': '2026-12-19T09:00:00.000Z' }, extra: [
+        { id: 'a', name: 'Milch', liste: 'lidl', schluessel: 'extra|a' }, { id: 'b', name: 'Zahnpasta', liste: 'dm', schluessel: 'extra|b' }] },
+      '2026-12-18': { abgehakt: { '2026-12-11>extra|c': true }, extra: [] }
+    }
+  };
+  daten.einkauf['2026-12-11'].extra.push({ id: 'c', name: 'Brot', liste: 'lidl', schluessel: 'extra|c' });
+  const g = L.gekauftNachWochen(daten);
+  assert.deepEqual(g['2026-12-11'].map(p => p.name), ['Milch']);
+  assert.deepEqual(g['2026-12-18'].map(p => p.name).sort(), ['Brot', 'Zahnpasta']);
+  assert.equal(g['2026-12-18'].find(p => p.name === 'Zahnpasta').liste, 'dm');
+});
+
+test('Verlauf der letzten 14 Tage aus allen Wochen', () => {
+  const daten = { einkauf: {
+    '2026-11-27': { verlauf: [{ id: '1', zeit: '2026-11-28T10:00:00.000Z', art: 'dazu', artikel: 'Alt' }] },
+    '2026-12-11': { verlauf: [{ id: '2', zeit: '2026-12-12T10:00:00.000Z', art: 'dazu', artikel: 'A' }] },
+    '2026-12-18': { verlauf: [{ id: '3', zeit: '2026-12-18T10:00:00.000Z', art: 'dazu', artikel: 'B' }] } } };
+  assert.deepEqual(L.verlaufGesamt(daten, new Date('2026-12-18T12:00:00Z')).map(v => v.artikel).sort(), ['A', 'B']);
 });
