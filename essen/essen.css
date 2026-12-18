@@ -44,7 +44,6 @@ select, input, textarea { font: inherit; padding: 8px; color: var(--text); width
 .liste-chip[aria-pressed="true"] .anzahl { background: var(--akzent); color: var(--akzent-text); }
 #einkauf-titel { display: flex; flex-direction: column; align-items: center; text-align: center; }
 #einkauf-titel small { font-weight: 400; font-size: .8rem; }
-.uebertrag-zeichen { margin-left: 6px; font-size: .85em; font-weight: 700; color: var(--akzent); }
 .liste-auswahl { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
 .verschieben { border: 0; background: none; font-size: 1.15rem; color: var(--text-leise); cursor: pointer; padding: 4px 6px; }
 .entfernen { border: 0; background: none; font-size: 1.3rem; color: var(--text-leise); cursor: pointer; }
@@ -263,3 +262,6 @@ dialog label.zeile input { width: auto; }
 #tage .freitext .freitext-eingabe { min-height: 32px; padding: 2px 4px; box-shadow: none; border-radius: 0; font-size: .95rem; }
 #tage .freitext-weg { padding: 2px 6px; font-size: 1.1rem; }
 #tage .freitext .mehr { height: 32px; min-width: 30px; }
+
+/* Durchgehende Einkaufsliste: heute Abgehaktes gesammelt unten */
+.erledigt-karte .erledigt-hinweis { margin: 0 0 4px; font-size: .8rem; }

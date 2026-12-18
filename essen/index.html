@@ -41,10 +41,8 @@
     </section>
 
     <section id="ansicht-einkauf" hidden>
-      <div class="wochenwahl">
-        <button class="knopf zweit" id="einkauf-zurueck" aria-label="Vorige Woche">‹</button>
-        <div id="einkauf-titel"></div>
-        <button class="knopf zweit" id="einkauf-vor" aria-label="Nächste Woche">›</button>
+      <div class="wochenwahl einkauf-kopf">
+        <div id="einkauf-titel"><div>Einkaufsliste</div><small class="leise">alles, was gerade offen ist</small></div>
       </div>
       <div id="listen" class="listen" role="group" aria-label="Einkaufslisten"></div>
       <form id="extra-form" class="extra">
@@ -55,7 +53,6 @@
       <div id="einkaufsliste"></div>
       <div class="aktionen">
         <button class="knopf" id="teilen">Liste teilen</button>
-        <button class="knopf zweit" id="erledigte-ausblenden">Erledigte ausblenden</button>
         <button class="knopf zweit" id="gaenge-sortieren">Gänge sortieren</button>
       </div>
       <details id="verlauf" class="karte verlauf"></details>
@@ -159,7 +156,7 @@
       <p class="leise" id="aendern-info"></p>
       <h3>Auf welche Liste?</h3>
       <div id="aendern-listen" class="listen-wahl" role="group" aria-label="Liste"></div>
-      <label class="zeile leise"><input type="checkbox" id="aendern-immer"> Immer auf dieser Liste (auch nächste Wochen)</label>
+      <label class="zeile leise"><input type="checkbox" id="aendern-immer"> Immer auf dieser Liste (auch künftig)</label>
       <div class="aktionen">
         <button class="knopf" value="ok">Speichern</button>
         <button class="knopf zweit" value="">Abbrechen</button>
@@ -172,11 +169,11 @@
     <form method="dialog">
       <h2 id="liste-dialog-titel">Verschieben nach</h2>
       <h3>Liste</h3>
-      <label class="zeile leise"><input type="checkbox" id="liste-immer"> Liste merken: auch nächste Wochen gleich dort</label>
+      <label class="zeile leise"><input type="checkbox" id="liste-immer"> Liste merken: auch künftig gleich dort</label>
       <div id="liste-auswahl" class="liste-auswahl"></div>
       <h3>Gang im Laden</h3>
       <div id="gang-auswahl" class="liste-auswahl"></div>
-      <p class="leise">Ohne Häkchen gilt die neue Liste nur diese Woche. Den Gang merkt sich die App immer.</p>
+      <p class="leise">Ohne Häkchen gilt die neue Liste nur dieses Mal. Den Gang merkt sich die App immer.</p>
       <div class="aktionen"><button class="knopf zweit" value="">Abbrechen</button></div>
     </form>
   </dialog>
