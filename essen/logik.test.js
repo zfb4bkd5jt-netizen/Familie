@@ -567,3 +567,9 @@ test('Verlauf der letzten 14 Tage aus allen Wochen', () => {
     '2026-12-18': { verlauf: [{ id: '3', zeit: '2026-12-18T10:00:00.000Z', art: 'dazu', artikel: 'B' }] } } };
   assert.deepEqual(L.verlaufGesamt(daten, new Date('2026-12-18T12:00:00Z')).map(v => v.artikel).sort(), ['A', 'B']);
 });
+
+test('Mittag zählt an jedem Tag, Nachmittag nur eingeschaltet', () => {
+  const mo = new Date('2026-12-21T00:00');
+  assert.deepEqual(L.mahlzeitenAmTag({ plan: {} }, mo), ['mittag', 'abend']);
+  assert.deepEqual(L.mahlzeitenAmTag({ plan: {}, nachmittag: true }, mo), ['mittag', 'nachmittag', 'abend']);
+});

@@ -680,13 +680,10 @@
   const TAGE_KURZ = ['So', 'Mo', 'Di', 'Mi', 'Do', 'Fr', 'Sa'];
   const istWoche = k => /^\d{4}-\d\d-\d\d$/.test(k);
 
-  // Welche Mahlzeiten zählen an Tag d? Abend immer, Mittag am Wochenende oder wenn dort etwas geplant ist,
+  // Welche Mahlzeiten zählen an Tag d? Mittag und Abend an jedem Tag,
   // Nachmittag nur, wenn er eingeschaltet ist (wie im Reiter „Woche“).
   function mahlzeitenAmTag(daten, d) {
-    const tag = (daten.plan || {})[isoDatum(d)] || {};
-    return ['mittag', 'nachmittag', 'abend'].filter(m => m === 'abend' ||
-      (m === 'mittag' && (d.getDay() === 0 || d.getDay() === 6 || tag.mittag != null)) ||
-      (m === 'nachmittag' && !!daten.nachmittag));
+    return ['mittag', 'nachmittag', 'abend'].filter(m => m !== 'nachmittag' || !!daten.nachmittag);
   }
 
   // Alles, was Woche k auf die Liste bringt: Zutaten aus dem Plan (mit Änderungen) und eingetragene Artikel.

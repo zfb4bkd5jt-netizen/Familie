@@ -3,16 +3,12 @@
   'use strict';
   const L = window.EssenLogik;
   const SPEICHER = 'familie.essen.v1';
-  // Unter der Woche essen die Kinder mittags in Schule/Kita, gemeinsam gekocht wird abends.
-  // Mittag gibt es deshalb nur am Wochenende.
+  // Mittag und Abend lassen sich an jedem Tag planen (seit 20.12.2026, Matthias' Wunsch).
   // Nachmittag (Snack, Kuchen, Obst) ist zuschaltbar und standardmäßig aus (daten.nachmittag, gilt für die ganze Familie).
   const MAHLZEITEN = [['mittag', 'Mittag'], ['nachmittag', 'Nachmittag'], ['abend', 'Abend']];
-  const mahlzeitenAm = d => MAHLZEITEN.filter(([k]) =>
-    k === 'abend' || (k === 'mittag' && (d.getDay() === 0 || d.getDay() === 6 || mittagGeplant(d))) || (k === 'nachmittag' && !!daten.nachmittag));
-  // Unter der Woche erscheint Mittag nur, wenn dort etwas geplant ist (z. B. in den Ferien hierher verschoben).
-  const mittagGeplant = d => ((daten.plan || {})[L.isoDatum(d)] || {}).mittag != null;
-  // Ziele beim Verschieben: Mittag an jedem Tag, Nachmittag wenn eingeschaltet, Abend.
-  const zielMahlzeitenAm = () => MAHLZEITEN.filter(([k]) => k !== 'nachmittag' || !!daten.nachmittag);
+  const mahlzeitenAm = () => MAHLZEITEN.filter(([k]) => k !== 'nachmittag' || !!daten.nachmittag);
+  // Ziele beim Verschieben: dieselben Plätze wie in der Woche.
+  const zielMahlzeitenAm = mahlzeitenAm;
   const TAGNAMEN = ['So', 'Mo', 'Di', 'Mi', 'Do', 'Fr', 'Sa'];
   // Wocheneinkauf ist freitags (Maike, vormittags). Eine Woche läuft deshalb Fr bis Do.
   const WOCHENBEGINN = 5;
@@ -410,7 +406,7 @@
 
   $('#vorschlag').addEventListener('click', () => {
     const alle = plaetzeDerWoche();
-    // Vorschläge nur fürs Abendessen; Mittag am Wochenende wählt ihr selbst.
+    // Vorschläge nur fürs Abendessen; Mittag wählt ihr selbst.
     const leer = alle.filter(([iso, key]) => key === 'abend' && !(daten.plan[iso] || {})[key]);
     const belegt = alle.map(([iso, key]) => (daten.plan[iso] || {})[key]);
     const vorschlag = L.vorschlagen(leer.map(p => p.join('|')), belegt, daten.gerichte);
