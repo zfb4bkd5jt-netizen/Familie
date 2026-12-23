@@ -1,5 +1,5 @@
 /*
- * Bring-Plan: Daten laden und speichern, für die Seite bringen/ und die Heute-Karte.
+ * Bring-Plan: Daten laden und speichern, für die Seite bringen/.
  * Braucht familie.js und bringen/logik.js (heute/heute-logik.js optional, für die Schulferien).
  * Stellt global `Bringen` bereit.
  */
