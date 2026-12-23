@@ -151,20 +151,11 @@
     else plan.tage[k] = AUSFALL;
   }
 
-  /* Was zeigt die Heute-Karte? Morgens den heutigen Tag, ab "umschalten" (Standard 10:00) den morgigen, falls morgen gebracht wird. */
-  function anzeigeTag(plan, heute, jetztHHMM, inFerien, umschalten) {
-    if (jetztHHMM < (umschalten || "10:00") && tag(plan, heute, inFerien).length) return { iso: heute, heute: true };
-    // Nur morgen, nicht weiter: Samstag zeigt nichts, Sonntag schon den Montag
-    var morgen = plusTage(heute, 1);
-    if (tag(plan, morgen, inFerien).length) return { iso: morgen, heute: false, morgen: true };
-    return null;
-  }
-
   global.BringLogik = {
     AUSFALL: AUSFALL, WOCHENTAGE: WOCHENTAGE, TAG_NAMEN: TAG_NAMEN, START_WEGE: START_WEGE,
     neuerPlan: neuerPlan, standardKandidaten: standardKandidaten, istKind: istKind, aufraeumen: aufraeumen,
     weg: weg, eintrag: eintrag, tag: tag, setzen: setzen, tauschen: tauschen, ausfallUmschalten: ausfallUmschalten,
-    anzeigeTag: anzeigeTag, wochentag: wochentag, plusTage: plusTage, montag: montag
+    wochentag: wochentag, plusTage: plusTage, montag: montag
   };
   if (typeof module !== "undefined") module.exports = global.BringLogik;
 })(typeof window !== "undefined" ? window : globalThis);

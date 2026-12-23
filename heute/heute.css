@@ -24,10 +24,3 @@
 .h-ruhig { margin: 0.2rem 0 0.4rem; color: var(--text-leise); }
 .h-fuss { margin: 0.5rem 0 0; font-size: 0.85rem; color: var(--text-leise); }
 .h-link { border: 0; background: none; padding: 0; font: inherit; color: var(--akzent); text-decoration: none; font-weight: 600; cursor: pointer; }
-.h-tausch {
-  margin-left: auto; flex: none; display: inline-flex; align-items: center; gap: 0.3rem; min-height: 2.2rem; padding: 0.2rem 0.7rem;
-  border: 0; border-radius: 999px; background: var(--linie); color: var(--text); font: inherit; font-size: 0.9rem; font-weight: 600; cursor: pointer;
-}
-.h-tausch.getauscht { background: var(--akzent-weich); box-shadow: inset 0 0 0 1.5px var(--akzent); }
-.h-tausch:active { background: var(--akzent); color: var(--akzent-text); }
-.h-pfeil { color: var(--text-leise); font-weight: 400; }
