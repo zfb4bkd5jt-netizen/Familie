@@ -203,11 +203,25 @@
     }).filter(Boolean);
   }
 
-  /* Termine des Tages: ganztägige zuerst, dann nach Uhrzeit. Doppelte (gleicher Termin in zwei Kalendern) nur einmal. */
+  /* Ferien- oder Urlaubszeitraum („Ferien“, „Osterferien Benno“, „Urlaub an der Nordsee“)? Die stehen tagelang
+     im Kalender und sind nichts, was heute ansteht. Eintägiges nur, wenn höchstens Namen dabeistehen,
+     damit „Urlaub einreichen“ oder „Anmeldung Osterferien“ sichtbar bleibt. */
+  function istFreizeitraum(t) {
+    var worte = String(t.titel || "").toLowerCase().split(/[^a-zäöüß]+/).filter(Boolean);
+    var frei = /(ferien|urlaub)$/;
+    if (!worte.some(function (w) { return frei.test(w); })) return false;
+    if (t.mehrtaegig) return true;
+    return !t.uhrzeit && worte.every(function (w) {
+      return frei.test(w) || /^(matthias|maike|benno|tilda|eddy|opa|familie|schule|kita|nrw|und)$/.test(w);
+    });
+  }
+
+  /* Termine des Tages: ganztägige zuerst, dann nach Uhrzeit. Doppelte (gleicher Termin in zwei Kalendern) nur einmal,
+     Ferien und Urlaub gar nicht (die Seite „Woche“ zeigt sie weiterhin). */
   function termine(liste, iso) {
     var gesehen = {};
     return (liste || []).filter(function (t) {
-      if (t.datum !== iso) return false;
+      if (t.datum !== iso || istFreizeitraum(t)) return false;
       var k = t.titel + "|" + (t.uhrzeit || "");
       if (gesehen[k]) return false;
       gesehen[k] = true;

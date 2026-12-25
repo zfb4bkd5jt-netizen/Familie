@@ -177,7 +177,7 @@
       if (d < vonIso || d > bisIso) continue;
       liste.push({
         id: ev.id, titel: ev.summary || "(ohne Titel)", datum: d,
-        uhrzeit: d === beginn ? uhrzeit : null, ganztags: ganztags || d !== beginn,
+        uhrzeit: d === beginn ? uhrzeit : null, ganztags: ganztags || d !== beginn, mehrtaegig: ende > beginn,
         ort: ev.location || "", kalenderId: kal.id, kalenderName: kal.name, farbe: kal.farbe, modul: "google"
       });
     }
