@@ -144,3 +144,12 @@ test("Kita-Termine Tilda: Teamsitzung 18.12. mit Vorabend, Weihnachtsfeier 22.12
   const alle = L.KITATERMINE.map(t => t.datum + "-" + t.id);
   assert.strictEqual(new Set(alle).size, alle.length);
 });
+test("Ferien und Urlaub stehen nicht bei den heutigen Terminen", () => {
+  const tag = "2026-12-28";
+  const sichtbar = (titel, extra) => L.termine([Object.assign({ datum: tag, titel, uhrzeit: null }, extra)], tag).length === 1;
+  ["Ferien", "Osterferien Benno", "Sommerferien", "Urlaub", "Urlaub Maike", "🏖️ Urlaub"].forEach(t => assert.ok(!sichtbar(t), t));
+  assert.ok(!sichtbar("Urlaub an der Nordsee", { mehrtaegig: true }));
+  ["Urlaub einreichen", "Anmeldung Osterferien", "Ferienspiele", "Schule zu", "Benno Geburtstag"].forEach(t => assert.ok(sichtbar(t), t));
+  assert.ok(sichtbar("Urlaub besprechen", { uhrzeit: "20:00" }));
+  assert.ok(sichtbar("IPA Fraunhofer", { mehrtaegig: true }));
+});

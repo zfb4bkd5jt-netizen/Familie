@@ -13,7 +13,7 @@
  */
 "use strict";
 
-var CACHE = "familie-app-v11";
+var CACHE = "familie-app-v12";
 var NETZ_WARTEN = 2500;
 var DATEIEN = [
   "./",
