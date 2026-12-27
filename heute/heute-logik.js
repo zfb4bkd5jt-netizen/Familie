@@ -90,6 +90,8 @@
     { datum: "2027-01-07", symbol: "🎒", text: "Benno: erster Schultag nach den Weihnachtsferien, Unterricht nach Stundenplan",
       vorher: "Morgen wieder Schule: Ranzen und Turnbeutel für Benno packen" },
     { datum: "2027-01-07", id: "anmeldung-0902", symbol: "📝", text: "Anfang Januar kommen die Unterlagen zur verbindlichen Anmeldung für die OGS am Di 09.02. (Ganztagskonferenz): ausfüllen, wenn Benno vormittags betreut werden soll" },
+    { datum: "2027-01-14", id: "klassenfest", symbol: "🧇", text: "Benno: Neujahrs-Klassenfest der 1b ab 15:30 Uhr auf dem Schulhof, mit Eltern. Es gibt Waffeln, Kaffee und Punsch. Warm anziehen",
+      vorher: "Morgen ab 15:30 Uhr Neujahrs-Klassenfest auf dem Schulhof: warme Sachen bereitlegen und in der WhatsApp-Gruppe nachsehen, was wir übernehmen oder mitbringen" },
     { datum: "2027-02-01", id: "schulfrei-0809", symbol: "🧒", text: "Nächste Woche zwei Tage ohne Unterricht: Mo 08.02. Rosenmontag (frei) und Di 09.02. Ganztagskonferenz. Betreuung für Benno klären" },
     { datum: "2027-02-04", symbol: "🎭", text: "Benno: Karneval in der Schule",
       vorher: "Morgen Karneval in der Schule: Kostüm für Benno bereitlegen" },

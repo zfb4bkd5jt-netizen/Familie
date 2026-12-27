@@ -120,6 +120,12 @@ test("Elternbrief 17.12.: Ganztagskonferenz 09.02. und Schulstart 07.01.", () =>
   assert.ok(L.hinweise("2027-02-09").some(h => /Ganztagskonferenz/.test(h.text) && /Arbeitsplan/.test(h.text)));
   assert.ok(L.inFerien("2027-01-06") && !L.inFerien("2027-01-07"));
 });
+test("Neujahrs-Klassenfest 14.01. mit Vorabend-Hinweis", () => {
+  const ids = iso => L.hinweise(iso).map(h => h.id);
+  assert.ok(ids("2027-01-13").includes("schule-vorher-2027-01-14-klassenfest"));
+  assert.ok(ids("2027-01-14").includes("schule-2027-01-14-klassenfest"));
+  assert.ok(L.hinweise("2027-01-14").some(h => /Klassenfest/.test(h.text) && /15:30/.test(h.text)));
+});
 test("Familientermin Straßen-Weihnachtsfeier 18.12. mit Vorabend-Hinweis", () => {
   const ids = iso => L.hinweise(iso).map(h => h.id);
   assert.ok(ids("2026-12-18").includes("familie-2026-12-18-strassenfeier"));
