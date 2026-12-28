@@ -7,6 +7,8 @@
   /* Plätze der Münzen im Glas (viewBox 190×200), von unten nach oben. */
   var PLAETZE = [[62, 172], [96, 172], [130, 172], [45, 142], [79, 142], [113, 142], [147, 142], [62, 112], [96, 112], [130, 112], [45, 82], [79, 82], [113, 82], [147, 82]];
 
+  var NAMEN = { taschengeld: "Taschengeld", nachtrag: "Taschengeld von früher", fluchgeld: "Fluchgeld" };
+
   var $ = function (id) { return document.getElementById(id); };
   var neueMuenze = false;
   var uhr = null;
@@ -63,9 +65,11 @@
   function zahlen(art) {
     var am = new Date().toISOString(), von = Familie.ich();
     aendern(function (d) {
-      if (art === "taschengeld") T.taschengeldZahlen(d, Familie.heute(), am, von); else T.fluchgeldZahlen(d, am, von);
+      if (art === "taschengeld") T.taschengeldZahlen(d, Familie.heute(), am, von);
+      else if (art === "nachtrag") T.nachtragZahlen(d, am, von);
+      else T.fluchgeldZahlen(d, am, von);
     });
-    hinweis((art === "taschengeld" ? "Taschengeld" : "Fluchgeld") + " ist in der Spardose", function () { zuruecknehmen(art, am); });
+    hinweis(NAMEN[art] + " ist in der Spardose", function () { zuruecknehmen(art, am); });
   }
 
   function zuruecknehmen(art, am) {
@@ -109,6 +113,8 @@
     $("spardose").textContent = T.euro(T.spardose(d));
 
     var arten = [];
+    var nachtraege = T.offeneNachtraege(d);
+    if (nachtraege.length) arten.push(zahlZeile("nachtrag", NAMEN.nachtrag, "noch nicht gezahlt", T.summe(nachtraege)));
     if (sonntage.length) {
       arten.push(zahlZeile("taschengeld", "Taschengeld", sonntage.length > 3 ? sonntage.length + " Sonntage"
         : sonntage.map(function (s) { return tagText(Familie.ausIso(s)); }).join(", "), sonntage.length * T.TASCHENGELD));
@@ -135,12 +141,12 @@
     var zahlungen = T.zahlungen(d);
     $("verlauf-bereich").hidden = !zahlungen.length;
     $("verlauf").replaceChildren.apply($("verlauf"), zahlungen.map(function (z) {
-      var tg = z.art === "taschengeld";
+      var tg = z.art !== "fluchgeld";
       var wofuer = tg ? z.eintraege.length > 1 ? z.eintraege.length + " Sonntage" : ""
         : z.eintraege.map(function (f) { return f.wer + " " + tagText(new Date(f.zeit)); }).join(" · ");
       return el("div", { class: "zeile" }, [
-        el("span", { class: "bild " + z.art, "aria-hidden": "true", text: tg ? "T" : "F" }),
-        el("div", {}, [el("span", { text: tg ? "Taschengeld" : "Fluchgeld" }),
+        el("span", { class: "bild " + (tg ? "taschengeld" : "fluchgeld"), "aria-hidden": "true", text: tg ? "T" : "F" }),
+        el("div", {}, [el("span", { text: NAMEN[z.art] }),
           el("small", { text: zeitText(z.am) + " · " + z.von }), wofuer ? el("small", { text: wofuer }) : null]),
         el("b", { text: T.euro(z.betrag) }),
         el("button", { class: "weg", type: "button", text: "✕", "aria-label": "Zahlung zurücknehmen", onclick: function () {

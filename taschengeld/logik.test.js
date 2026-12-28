@@ -57,3 +57,17 @@ test("Euro-Beträge", () => {
   assert.equal(T.euro(75), "0,75\u00a0€");
   assert.equal(T.euro(1205), "12,05\u00a0€");
 });
+
+test("Nachtrag: eigener offener Posten, einzeln gezahlt und zurücknehmbar", () => {
+  const d = T.daten(null);
+  assert.equal(T.summe(T.offeneNachtraege(d)), 500);
+  T.taschengeldZahlen(d, "2027-01-03", "2027-01-03T09:00:00.000Z", "Maike");
+  assert.equal(T.offeneNachtraege(d).length, 1);
+  T.nachtragZahlen(d, "2027-01-04T09:00:00.000Z", "Matthias");
+  assert.equal(T.offeneNachtraege(d).length, 0);
+  assert.equal(T.spardose(d), 550);
+  assert.deepEqual(T.offeneSonntage(d, "2027-01-03"), []);
+  T.zahlungZuruecknehmen(d, T.zahlungen(d).find(z => z.art === "nachtrag"));
+  assert.equal(T.offeneNachtraege(d).length, 1);
+  assert.equal(T.spardose(d), 50);
+});
