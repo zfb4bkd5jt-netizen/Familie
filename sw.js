@@ -13,7 +13,7 @@
  */
 "use strict";
 
-var CACHE = "familie-app-v12";
+var CACHE = "familie-app-v13";
 var NETZ_WARTEN = 2500;
 var DATEIEN = [
   "./",
@@ -32,6 +32,7 @@ var DATEIEN = [
   "vorrat/", "vorrat/logik.js", "vorrat/vorrat.js", "vorrat/vorrat.css",
   "geburtstage/", "geburtstage/geburtstage-daten.js", "geburtstage/geburtstage.js", "geburtstage/geburtstage.css",
   "packlisten/", "packlisten/logik.js", "packlisten/packlisten.js", "packlisten/packlisten.css",
+  "taschengeld/", "taschengeld/logik.js", "taschengeld/taschengeld.js", "taschengeld/taschengeld.css",
   "gemeinsam/schnell.js", "gemeinsam/sicherung.js",
   "push/nachrichten.js"
 ];
