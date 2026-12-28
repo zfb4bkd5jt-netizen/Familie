@@ -182,6 +182,27 @@ test('LIDL-Gänge: Artikel landen im passenden Gang', () => {
   assert.equal(g('Irgendwas'), 'sonstiges');
 });
 
+test('Gängiges Obst und Gemüse landet bei Obst & Gemüse', () => {
+  const g = n => L.gangRaten(n, L.kategorieRaten(n));
+  for (const n of ['Trauben (grün)', 'Weintrauben', 'Birnen', 'Kiwi', 'Mango', 'Ananas', 'Wassermelone', 'Honigmelone', 'Orange', 'Orangen', 'Mandarinen',
+    'Clementinen', 'Limetten', 'Pfirsiche', 'Nektarinen', 'Aprikosen', 'Pflaumen', 'Kirschen', 'Erdbeeren', 'Heidelbeeren', 'Granatapfel', 'Zitronen', 'Äpfel',
+    'Blumenkohl', 'Rosenkohl', 'Rotkohl', 'Kohlrabi', 'Radieschen', 'Rucola', 'Fenchel', 'Rote Bete', 'Pak Choi', 'Schalotten', 'Zuckerschoten',
+    'Butternut-Kürbis', 'Butternutkürbis', 'Fleischtomaten', 'Karotten', 'Feldsalat', 'Minze', 'Mini-Gurken']) assert.equal(g(n), 'obst', n);
+});
+
+test('Obstsorten im Namen machen andere Artikel nicht zu Obst', () => {
+  const g = n => L.gangRaten(n, L.kategorieRaten(n));
+  const soll = { 'Traubensaft': 'getraenke', 'Traubenzucker': 'backen', 'Orangensaft': 'getraenke', 'Joghurt Kirsche': 'molkerei', 'Marmelade Kirsche': 'fruehstueck',
+    'Duschgel Mango': 'drogerie', 'TK-Mango': 'tiefkuehl', 'Glühbirne': 'sonstiges', 'Meerrettich': 'sonstiges', 'Grillkohle': 'sonstiges', 'Fencheltee': 'sonstiges',
+    'Tonpapier orange': 'sonstiges', 'passierte Tomaten': 'trocken', 'Cr2032': 'sonstiges' };
+  for (const [n, gang] of Object.entries(soll)) assert.equal(g(n), gang, n);
+});
+
+test('Früher nicht erkannte Einträge werden neu eingeordnet, Gelerntes bleibt', () => {
+  assert.equal(L.gangRaten('Trauben (grün)', 'Sonstiges'), 'obst');
+  assert.equal(L.gangRaten('Trauben', 'Sonstiges', { [L.namensSchluessel('Trauben')]: 'suess' }), 'suess');
+});
+
 test('LIDL-Gänge: Gelerntes geht vor, Reihenfolge anpassbar', () => {
   assert.equal(L.gangRaten('Hefe', 'Vorrat', { [L.namensSchluessel('Hefe')]: 'molkerei' }), 'molkerei');
   assert.equal(L.gangRaten('Hefe', 'Vorrat', { hefe: 'quatsch' }), 'backen');

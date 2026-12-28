@@ -27,6 +27,19 @@
     'Getränke': ['sake', 'sherry', 'grüntee', 'hojicha', 'mineralwasser', 'saft', 'wasser', 'sprudel', 'bier', 'wein', 'rotwein', 'weißwein', 'kaffee', 'tee']
   };
 
+  // Frisches Obst und Gemüse, das nur als ganzes Wort oder als Wortende zählt ("Weintrauben", aber nicht "Traubenzucker").
+  // Solche Wörter sind für die anderen Abteilungen tabu, sonst landet "Wassermelone" wegen "Wasser" bei den Getränken.
+  const FRISCH = ['traube', 'trauben', 'birne', 'birnen', 'kiwi', 'kiwis', 'mango', 'mangos', 'ananas', 'melone', 'melonen', 'orangen', 'apfelsine', 'apfelsinen',
+    'mandarine', 'mandarinen', 'clementine', 'clementinen', 'satsuma', 'satsumas', 'grapefruit', 'grapefruits', 'pomelo', 'limette', 'limetten',
+    'pfirsich', 'pfirsiche', 'nektarine', 'nektarinen', 'aprikose', 'aprikosen', 'pflaume', 'pflaumen', 'zwetschge', 'zwetschgen', 'kirsche', 'kirschen', 'beere',
+    'feige', 'feigen', 'dattel', 'datteln', 'granatapfel', 'papaya', 'maracuja', 'maracujas', 'passionsfrucht', 'physalis', 'litschi', 'litschis', 'kaki', 'kakis', 'quitte', 'quitten', 'rhabarber', 'kokosnuss',
+    'kohl', 'kohlrabi', 'wirsing', 'radieschen', 'rettich', 'rucola', 'fenchel', 'mangold', 'chicorée', 'chicoree', 'radicchio', 'endivie', 'choi',
+    'bete', 'beete', 'rübe', 'rüben', 'pastinake', 'pastinaken', 'schwarzwurzel', 'schwarzwurzeln', 'topinambur', 'schalotte', 'schalotten', 'artischocke', 'artischocken', 'okra',
+    'kürbis', 'kürbisse', 'butternut', 'hokkaido', 'zuckerschote', 'zuckerschoten', 'maiskolben', 'fleischtomate', 'fleischtomaten', 'honigtomate', 'honigtomaten', 'pfifferling', 'pfifferlinge', 'sprossen',
+    'dill', 'minze', 'kresse', 'rosmarin', 'salbei'];
+  const NICHT_FRISCH = ['glühbirne', 'glühbirnen', 'meerrettich'];
+  const istFrisch = wort => !NICHT_FRISCH.includes(wort) && FRISCH.some(w => wort.endsWith(w));
+
   // Hat jede Küche da: kommt nicht auf die Einkaufsliste, steht aber im Rezept.
   const GRUNDVORRAT = ['salz', 'meersalz', 'pfeffer', 'salz und pfeffer', 'salz, pfeffer', 'wasser', 'öl', 'fett'];
   function istGrundvorrat(name) { return GRUNDVORRAT.includes(normalisiere(name)); }
@@ -39,10 +52,13 @@
     const n = normalisiere(name).replace(/\(.*?\)/g, ' ');
     const teile = n.split(/[\s,\-+/]+/).filter(Boolean);
     if (teile.includes('tk')) return 'Tiefkühl';
-    const passt = w => teile.some(t => t === w || (w.length > 3 && (t.startsWith(w) || t.endsWith(w))));
+    const andere = teile.filter(t => !istFrisch(t));
+    const passt = w => andere.some(t => t === w || (w.length > 3 && (t.startsWith(w) || t.endsWith(w))));
     // Bei mehreren Treffern gewinnt das letzte Wort (der Kern: "passierte Tomaten" → "passierte" zählt vor "Tomaten").
     const reihenfolge = ['Vorrat', 'Kühlregal', 'Fleisch & Fisch', 'Tiefkühl', 'Brot & Backwaren', 'Getränke', 'Obst & Gemüse'];
     for (const kat of reihenfolge) if (STICHWORTE[kat].some(passt)) return kat;
+    // "Orange" allein ist die Frucht, sonst meist die Farbe ("Tonpapier orange").
+    if (andere.length < teile.length || n.trim() === 'orange') return 'Obst & Gemüse';
     return 'Sonstiges';
   }
 
@@ -82,17 +98,20 @@
   function gangRaten(name, kategorie, gelernt) {
     const fest = gelernt && gelernt[namensSchluessel(name)];
     if (fest && GANG_IDS.includes(fest)) return fest;
-    const kat = kategorie || kategorieRaten(name);
+    // "Sonstiges" heißt nur "damals nicht erkannt": neu raten, damit neue Stichworte auch für Einträge gelten, die schon auf der Liste stehen.
+    const kat = kategorie && kategorie !== 'Sonstiges' ? kategorie : kategorieRaten(name);
     const teile = normalisiere(name).replace(/\(.*?\)/g, ' ').split(/[\s,\-+/]+/).filter(Boolean);
     if (kat === 'Tiefkühl' || teile.includes('tk')) return 'tiefkuehl';
-    if (kat !== 'Obst & Gemüse') {
-      const passt = w => teile.some(t => t === w || (w.length > 3 && (t.startsWith(w) || t.endsWith(w))));
-      // Fleisch/Wurst nur aus dem Kühlregal holen, sonst wird "Frühstücksfleisch" (Dose) zur Wursttheke.
-      for (const gang of ['trocken', 'drogerie', 'suess', 'fruehstueck', 'backen', 'fleisch']) {
-        if (gang === 'fleisch' && kat !== 'Kühlregal') continue;
-        if ((gang === 'backen' || gang === 'suess') && (kat === 'Kühlregal' || kat === 'Getränke')) continue;
-        if (GANG_STICHWORTE[gang].some(passt)) return gang;
-      }
+    const frisch = kat === 'Obst & Gemüse';
+    const andere = frisch ? teile.filter(t => !istFrisch(t)) : teile;
+    const passt = w => andere.some(t => t === w || (w.length > 3 && (t.startsWith(w) || t.endsWith(w))));
+    // Fleisch/Wurst nur aus dem Kühlregal holen, sonst wird "Frühstücksfleisch" (Dose) zur Wursttheke.
+    for (const gang of ['trocken', 'drogerie', 'suess', 'fruehstueck', 'backen', 'fleisch']) {
+      // Bei Obst nur nachsehen, ob es bloß die Sorte ist ("Duschgel Mango", "Marmelade Kirsche").
+      if (frisch && !['drogerie', 'suess', 'fruehstueck'].includes(gang)) continue;
+      if (gang === 'fleisch' && kat !== 'Kühlregal') continue;
+      if ((gang === 'backen' || gang === 'suess') && (kat === 'Kühlregal' || kat === 'Getränke')) continue;
+      if (GANG_STICHWORTE[gang].some(passt)) return gang;
     }
     return GANG_AUS_KATEGORIE[kat] || 'sonstiges';
   }
