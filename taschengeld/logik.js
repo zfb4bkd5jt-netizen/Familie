@@ -1,7 +1,7 @@
 /*
  * Taschengeld & Fluchgeld für Benno: reine Logik ohne DOM.
  * Klassisches Script, stellt global `TaschengeldLogik` bereit. Key "familie.taschengeld.v1":
- *   { sonntage: [{ id: "2027-01-03", betrag, am, von }],          gezahltes Taschengeld, ein Eintrag je Sonntag
+ *   { sonntage: [{ id: "2027-01-03", betrag, am, von }],          gezahltes Taschengeld, ein Eintrag je Sonntag oder Nachtrag
  *     fluche:   [{ id, wer, zeit, betrag, am, von }] }            am/von fehlen, solange nicht gezahlt
  * Beträge in Cent, Zeiten als ISO-Zeitpunkt. Die Sonntags-id verhindert, dass zwei Handys
  * denselben Sonntag doppelt zahlen. Offenes Taschengeld wird berechnet, nicht gespeichert.
@@ -13,6 +13,8 @@
   var TASCHENGELD = 50;            // Cent pro Sonntag
   var FLUCHGELD = 25;              // Cent pro Fluch
   var START = "2027-01-03";        // erster Sonntag, der in der App zählt
+  /* Einmalige offene Beträge von früher. Gezahlt stehen sie mit dieser id in "sonntage"; id nie ändern. */
+  var NACHTRAEGE = [{ id: "nachtrag-2026-12-28", betrag: 500 }];
   var FLUCHER = ["Maike", "Matthias", "Günter", "Jemand anders"];
 
   function daten(d) {
@@ -35,6 +37,14 @@
       if (tag > heute) return aus;
       if (!gezahlt[tag]) aus.push(tag);
     }
+  }
+
+  function offeneNachtraege(d) {
+    return NACHTRAEGE.filter(function (n) { return !d.sonntage.some(function (s) { return s.id === n.id; }); });
+  }
+
+  function nachtragZahlen(d, am, von) {
+    offeneNachtraege(d).forEach(function (n) { d.sonntage.push({ id: n.id, betrag: n.betrag, am: am, von: von }); });
   }
 
   /* Noch nicht gezahlte Flüche, neueste zuerst. */
@@ -68,7 +78,7 @@
       g.betrag += e.betrag;
       g.eintraege.push(e);
     }
-    d.sonntage.forEach(function (s) { dazu("taschengeld", s); });
+    d.sonntage.forEach(function (s) { dazu(s.id.indexOf("nachtrag-") === 0 ? "nachtrag" : "taschengeld", s); });
     d.fluche.forEach(function (f) { if (f.am) dazu("fluchgeld", f); });
     return Object.keys(gruppen).map(function (k) { return gruppen[k]; })
       .sort(function (a, b) { return a.am < b.am ? 1 : a.am > b.am ? -1 : 0; });
@@ -77,7 +87,7 @@
   /* Eine Zahlung zurücknehmen: Sonntag bzw. Flüche sind danach wieder offen. */
   function zahlungZuruecknehmen(d, z) {
     var ids = z.eintraege.map(function (e) { return e.id; });
-    if (z.art === "taschengeld") d.sonntage = d.sonntage.filter(function (s) { return ids.indexOf(s.id) < 0; });
+    if (z.art !== "fluchgeld") d.sonntage = d.sonntage.filter(function (s) { return ids.indexOf(s.id) < 0; });
     else d.fluche.forEach(function (f) { if (ids.indexOf(f.id) >= 0) { delete f.am; delete f.von; } });
   }
 
@@ -88,6 +98,7 @@
   global.TaschengeldLogik = {
     KEY: KEY, TASCHENGELD: TASCHENGELD, FLUCHGELD: FLUCHGELD, START: START, FLUCHER: FLUCHER,
     daten: daten, summe: summe, offeneSonntage: offeneSonntage, offeneFluche: offeneFluche,
+    offeneNachtraege: offeneNachtraege, nachtragZahlen: nachtragZahlen,
     taschengeldZahlen: taschengeldZahlen, fluchgeldZahlen: fluchgeldZahlen,
     fluchEintragen: fluchEintragen, fluchEntfernen: fluchEntfernen,
     zahlungen: zahlungen, zahlungZuruecknehmen: zahlungZuruecknehmen, spardose: spardose, euro: euro
