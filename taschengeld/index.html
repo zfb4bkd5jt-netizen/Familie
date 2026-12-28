@@ -1,0 +1,62 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#f3f4f1" media="(prefers-color-scheme: light)">
+  <meta name="theme-color" content="#0e1012" media="(prefers-color-scheme: dark)">
+  <title>Taschengeld · Familie</title>
+  <link rel="icon" href="../gemeinsam/logo.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="../gemeinsam/icons/apple-touch-icon.png">
+  <link rel="manifest" href="../manifest.webmanifest">
+  <meta name="apple-mobile-web-app-title" content="Familie">
+  <link rel="stylesheet" href="../gemeinsam/style.css">
+  <link rel="stylesheet" href="taschengeld.css">
+</head>
+<body>
+  <header class="kopf">
+    <a href="../index.html" aria-label="Zur Startseite">‹</a>
+    <h1>Taschengeld</h1>
+  </header>
+
+  <main class="inhalt">
+    <section class="karte spardose">
+      <span class="schwein" aria-hidden="true">🐷</span>
+      <div><strong>Bennos Spardose</strong><small>bisher eingezahlt</small></div>
+      <b id="spardose"></b>
+    </section>
+
+    <section class="karte" id="zahlen"></section>
+
+    <section class="karte glas-karte">
+      <div class="glas">
+        <svg id="glas" viewBox="0 0 190 200" role="img"></svg>
+        <strong id="glas-betrag"></strong>
+        <small id="glas-anzahl"></small>
+      </div>
+      <div class="flucher">
+        <h3>Wer hat geflucht?</h3>
+        <div id="flucher"></div>
+      </div>
+    </section>
+
+    <section id="fluche-bereich">
+      <h2>Fluchgeld offen</h2>
+      <div class="karte" id="fluche"></div>
+    </section>
+
+    <section id="verlauf-bereich">
+      <h2>In die Spardose gezahlt</h2>
+      <div class="karte" id="verlauf"></div>
+    </section>
+  </main>
+
+  <div class="hinweis" id="hinweis" role="status" hidden></div>
+
+  <script src="../gemeinsam/familie.js"></script>
+  <script src="../gemeinsam/sync-firebase.js"></script>
+  <script src="../gemeinsam/sync.js"></script>
+  <script src="logik.js"></script>
+  <script src="taschengeld.js"></script>
+</body>
+</html>

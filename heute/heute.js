@@ -1,7 +1,7 @@
 /*
  * Heute-Ansicht auf der Startseite: Hinweise (z. B. Sport), Termine aus Google,
  * fällige Aufgaben und das Essen des Tages auf einen Blick.
- * Braucht familie.js, aufgaben-daten.js, kalender/google.js und heute-logik.js.
+ * Braucht familie.js, aufgaben-daten.js, kalender/google.js, heute-logik.js und taschengeld/logik.js.
  */
 (function () {
   "use strict";
@@ -131,6 +131,21 @@
       ], "aufgabe", haken("Erledigt: " + a.titel, function () { Aufgaben.erledigen(a.id); zeichnen(); })));
       anzahl++;
     });
+
+    // Bennos Taschengeld: ab Sonntag, bis es gezahlt ist
+    var T = window.TaschengeldLogik;
+    var sonntage = T.offeneSonntage(T.daten(Familie.laden(T.KEY, null)), heute);
+    if (sonntage.length) {
+      var geld = "Taschengeld für Benno: " + T.euro(sonntage.length * T.TASCHENGELD);
+      liste.appendChild(zeile("🐷", el("a", { href: "taschengeld/", text: geld }), [], "taschengeld",
+        haken("Gezahlt: " + geld, function () {
+          var d = T.daten(Familie.laden(T.KEY, null));
+          T.taschengeldZahlen(d, heute, new Date().toISOString(), Familie.ich());
+          Familie.speichern(T.KEY, d);
+          zeichnen();
+        })));
+      anzahl++;
+    }
 
     // Essen
     var essen = L.essen(Familie.laden(ESSEN_KEY, null), heute);
