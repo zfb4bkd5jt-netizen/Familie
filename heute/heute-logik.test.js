@@ -137,6 +137,15 @@ test("Familientermin Straßen-Weihnachtsfeier 18.12. mit Vorabend-Hinweis", () =
   assert.strictEqual(new Set(alle).size, alle.length);
 });
 
+test("Lenas Geburtstagsparty 22.05.2027 mit Zusage bis 01.05.", () => {
+  const ids = iso => L.hinweise(iso).map(h => h.id);
+  assert.ok(ids("2027-04-30").includes("familie-vorher-2027-05-01-lena-zusage"));
+  assert.ok(ids("2027-05-01").includes("familie-2027-05-01-lena-zusage"));
+  assert.ok(ids("2027-05-21").includes("familie-vorher-2027-05-22-lena-geburtstag"));
+  assert.ok(ids("2027-05-22").includes("familie-2027-05-22-lena-geburtstag"));
+  assert.ok(L.hinweise("2027-05-22").some(h => /19:30/.test(h.text) && /Lena/.test(h.text)));
+});
+
 test("Kita-Termine Tilda: Teamsitzung 18.12. mit Vorabend, Weihnachtsfeier 22.12.", () => {
   const ids = iso => L.hinweise(iso).map(h => h.id);
   assert.ok(ids("2026-12-18").includes("kita-2026-12-18-teamsitzung"));
