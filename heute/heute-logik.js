@@ -54,7 +54,11 @@
     { datum: "2026-12-18", id: "strassenfeier", symbol: "🎄", text: "Ab 17:00 Uhr Straßen-Weihnachtsfeier am Rothenberg, am Ende der Straße (Bushaltestelle Rothenberg Ende). Waffeln, Würstchen, Glühwein und Punsch. Würstchen und Becher für Glühwein/Punsch mitnehmen!",
       vorher: "Morgen ab 17 Uhr Straßen-Weihnachtsfeier am Rothenberg: Würstchen stehen auf der LIDL-Liste für den Wocheneinkauf, Becher für Glühwein/Punsch bereitstellen" },
     { datum: "2026-12-22", id: "friseur", symbol: "✂️", text: "13:45 Uhr Friseur für Benno und Matthias bei Haarstudio Verlockend in Eiserfeld. Benno heute früher abholen (vor 13:45 Uhr, nicht wie sonst 14–15 Uhr aus der OGS)!",
-      vorher: "Morgen 13:45 Uhr Friseur für Benno und Matthias (Haarstudio Verlockend, Eiserfeld): Benno früher aus der OGS abholen" }
+      vorher: "Morgen 13:45 Uhr Friseur für Benno und Matthias (Haarstudio Verlockend, Eiserfeld): Benno früher aus der OGS abholen" },
+    { datum: "2027-05-01", id: "lena-zusage", symbol: "💌", text: "Heute letzter Tag: Lena Bescheid geben, ob ihr am Sa 22.05. zur Geburtstagsparty kommt. Bei Bedarf gleich nach einer Übernachtungsmöglichkeit fragen",
+      vorher: "Lena bis morgen (01.05.) Bescheid geben, ob ihr am Sa 22.05. zur Geburtstagsparty kommt. Bei Bedarf gleich nach einer Übernachtungsmöglichkeit fragen" },
+    { datum: "2027-05-22", id: "lena-geburtstag", symbol: "🎉", text: "Ab 19:30 Uhr Lenas Geburtstagsparty (37.) bei ihr zu Hause. Partner*innen sind willkommen, ein Geschenk wünscht sie sich nicht",
+      vorher: "Morgen ab 19:30 Uhr Lenas Geburtstagsparty (37.) bei ihr zu Hause. Ein Geschenk wünscht sie sich nicht" }
   ];
 
   /* Kita-Termine von Tilda (AWO FaZ Dreisbach, Nachrichten aus Kindy), gleiches Format wie FAMILIENTERMINE.
