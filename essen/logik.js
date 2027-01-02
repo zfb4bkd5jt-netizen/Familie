@@ -19,7 +19,7 @@
   // (deutsche Zusammensetzungen: "Frühstücksfleisch" endet auf "fleisch").
   const STICHWORTE = {
     'Obst & Gemüse': ['süßkartoffel', 'süßkartoffeln', 'chili', 'chilis', 'koriander', 'porree', 'apfel', 'äpfel', 'banane', 'bananen', 'zitrone', 'tomate', 'tomaten', 'gurke', 'gurken', 'paprika', 'paprikaschote', 'zwiebel', 'zwiebeln', 'knoblauch', 'knoblauchzehe', 'kartoffel', 'kartoffeln', 'möhre', 'möhren', 'karotte', 'salat', 'zucchini', 'brokkoli', 'spinat', 'lauch', 'porree', 'pilz', 'pilze', 'champignon', 'champignons', 'kräuter', 'petersilie', 'schnittlauch', 'basilikum', 'aubergine', 'kürbis', 'avocado', 'ingwer', 'sellerie', 'beeren', 'obst', 'gemüse', 'spargel', 'chilischote', 'suppengrün'],
-    'Brot & Backwaren': ['brot', 'brötchen', 'toast', 'wrap', 'wraps', 'tortilla', 'baguette'],
+    'Brot & Backwaren': ['brot', 'brötchen', 'toast', 'wrap', 'wraps', 'tortilla', 'baguette', 'bagel', 'bagels', 'croissant', 'croissants'],
     'Kühlregal': ['salami', 'sour', 'bacon', 'baconwürfel', 'schmand', 'katenschinken', 'milch', 'butter', 'margarine', 'sahne', 'joghurt', 'quark', 'käse', 'parmesan', 'mozzarella', 'burrata', 'feta', 'gouda', 'schmand', 'crème', 'creme', 'ei', 'eier', 'frischkäse', 'tofu', 'schinken', 'speck', 'aufschnitt', 'blätterteig', 'tortellini', 'tortelloni', 'fleischwurst'],
     'Fleisch & Fisch': ['hack', 'hackfleisch', 'hähnchen', 'hähnchenbrust', 'huhn', 'pute', 'rind', 'schwein', 'wurst', 'würstchen', 'fisch', 'lachs', 'garnelen', 'fleisch', 'schnitzel'],
     'Vorrat': ['knoblauchpulver', 'kurkuma', 'kreuzkümmel', 'kümmel', 'zimt', 'nelkenpulver', 'gemahlener', 'sauerkraut', 'geschälte', 'remoulade', 'hollandaise', 'sesamöl', 'mirin', 'würzmischung', 'currysauce', 'vollkornmehl', 'nudel', 'nudeln', 'spaghetti', 'penne', 'fussili', 'fusilli', 'farfalle', 'pasta', 'reis', 'mehl', 'zucker', 'salz', 'pfeffer', 'öl', 'olivenöl', 'rapsöl', 'sonnenblumenöl', 'essig', 'brühe', 'linsen', 'bohnen', 'kichererbsen', 'passierte', 'gehackte', 'tomatenmark', 'gewürz', 'paprikapulver', 'curry', 'currypaste', 'kokosmilch', 'sojasauce', 'senf', 'ketchup', 'honig', 'apfelmus', 'haferflocken', 'lasagneplatten', 'couscous', 'backpulver', 'hefe', 'mais', 'maiskörner', 'salsasauce', 'salsa', 'frühstücksfleisch', 'thunfisch', 'gewürzgurken', 'thymian', 'majoran', 'oregano', 'muskat', 'cayennepfeffer', 'chilipulver', 'chiliflocken', 'linguine', 'tagliatelle', 'rigatoni', 'makkaroni', 'pinienkerne', 'sonnenblumenkerne', 'speisestärke', 'zitronensaft', 'instantbrühe', 'schmelzkäse', 'sahneschmelzkäse', 'tortillachips', 'chips', 'mayonnaise', 'miracel', 'miracle', 'italienische', 'zwiebelpulver'],
@@ -48,10 +48,13 @@
     return String(text || '').trim().toLowerCase().replace(/\s+/g, ' ');
   }
 
+  // "TK" zählt auch in Klammern: "Croissants (TK)".
+  const istTiefkuehl = name => /(^|[\s,(\-+/])tk($|[\s,)\-+/])/.test(normalisiere(name));
+
   function kategorieRaten(name) {
     const n = normalisiere(name).replace(/\(.*?\)/g, ' ');
     const teile = n.split(/[\s,\-+/]+/).filter(Boolean);
-    if (teile.includes('tk')) return 'Tiefkühl';
+    if (istTiefkuehl(name)) return 'Tiefkühl';
     const andere = teile.filter(t => !istFrisch(t));
     const passt = w => andere.some(t => t === w || (w.length > 3 && (t.startsWith(w) || t.endsWith(w))));
     // Bei mehreren Treffern gewinnt das letzte Wort (der Kern: "passierte Tomaten" → "passierte" zählt vor "Tomaten").
@@ -86,8 +89,14 @@
     fruehstueck: ['kaffee', 'kaffeebohnen', 'espresso', 'tee', 'grüntee', 'hojicha', 'kakao', 'müsli', 'cornflakes', 'haferflocken', 'honig', 'marmelade', 'konfitüre', 'nutella', 'nussnougatcreme', 'erdnussbutter'],
     backen: ['mehl', 'vollkornmehl', 'zucker', 'rohrzucker', 'puderzucker', 'vanillezucker', 'backpulver', 'hefe', 'speisestärke', 'öl', 'olivenöl', 'rapsöl', 'sonnenblumenöl', 'sesamöl', 'essig', 'balsamico', 'salz', 'meersalz', 'pfeffer', 'cayennepfeffer', 'gewürz', 'pizzagewürz', 'würzmischung', 'paprikapulver', 'chilipulver', 'chiliflocken', 'knoblauchpulver', 'zwiebelpulver', 'nelkenpulver', 'kurkuma', 'kreuzkümmel', 'kümmel', 'zimt', 'muskat', 'majoran', 'oregano', 'thymian', 'curry', 'gemahlener', 'italienische', 'brühe', 'gemüsebrühe', 'instantbrühe', 'senf', 'ketchup', 'tomatenketchup', 'mayonnaise', 'miracle', 'miracel', 'remoulade', 'sojasauce', 'mirin'],
     suess: ['chips', 'tortillachips', 'schokolade', 'kekse', 'gummibärchen', 'süßigkeiten', 'salzstangen', 'popcorn', 'nüsse', 'erdnüsse'],
-    drogerie: ['zahnpasta', 'zahnbürste', 'duschgel', 'shampoo', 'spülung', 'deo', 'seife', 'feuchttücher', 'wattepads', 'taschentücher', 'toilettenpapier', 'klopapier', 'küchenrolle', 'spülmittel', 'spülmaschinentabs', 'waschmittel', 'weichspüler', 'müllbeutel', 'frischhaltefolie', 'alufolie', 'backpapier', 'schwämme', 'schwamm', 'windeln', 'batterien', 'pflaster', 'creme', 'sonnencreme', 'putzmittel', 'reiniger']
+    drogerie: ['zahnpasta', 'zahnbürste', 'duschgel', 'shampoo', 'spülung', 'deo', 'seife', 'feuchttücher', 'wattepads', 'taschentücher', 'toilettenpapier', 'klopapier', 'küchenrolle', 'spülmittel', 'spülmaschinentabs', 'waschmittel', 'weichspüler', 'müllbeutel', 'frischhaltefolie', 'alufolie', 'backpapier', 'schwämme', 'schwamm', 'windeln', 'batterie', 'batterien', 'knopfzelle', 'knopfzellen', 'pflaster', 'sonnencreme', 'handcreme', 'fußcreme', 'gesichtscreme', 'tagescreme', 'nachtcreme', 'augencreme', 'hautcreme', 'körpercreme', 'bodycreme', 'babycreme', 'pflegecreme', 'feuchtigkeitscreme', 'wundcreme', 'wundschutzcreme', 'zahncreme', 'rasiercreme', 'cremeseife', 'cremedusche', 'putzmittel', 'reiniger']
   };
+  // "Creme" als eigenes Wort ist Hautcreme ("Nivea Creme"), außer bei "Creme fraîche" & Co.
+  // Zusammensetzungen wie "Bärlauchcreme" sind Essen und bleiben in ihrer Abteilung (Kühlregal).
+  const CREME_ESSEN = ['fraiche', 'fraîche', 'legere', 'légère', 'double'];
+  const istHautcreme = teile => teile.includes('creme') && !teile.some(t => CREME_ESSEN.includes(t));
+  // Knopfzellen stehen oft nur mit ihrer Nummer auf der Liste: "CR2032", "LR44".
+  const istKnopfzelle = teile => teile.some(t => /^(cr|lr)\d{2,4}$/.test(t));
   // Ohne Stichwort: Abteilung → Gang
   const GANG_AUS_KATEGORIE = {
     'Obst & Gemüse': 'obst', 'Brot & Backwaren': 'brot', 'Kühlregal': 'molkerei', 'Fleisch & Fisch': 'fleisch',
@@ -101,7 +110,7 @@
     // "Sonstiges" heißt nur "damals nicht erkannt": neu raten, damit neue Stichworte auch für Einträge gelten, die schon auf der Liste stehen.
     const kat = kategorie && kategorie !== 'Sonstiges' ? kategorie : kategorieRaten(name);
     const teile = normalisiere(name).replace(/\(.*?\)/g, ' ').split(/[\s,\-+/]+/).filter(Boolean);
-    if (kat === 'Tiefkühl' || teile.includes('tk')) return 'tiefkuehl';
+    if (kat === 'Tiefkühl' || istTiefkuehl(name)) return 'tiefkuehl';
     const frisch = kat === 'Obst & Gemüse';
     const andere = frisch ? teile.filter(t => !istFrisch(t)) : teile;
     const passt = w => andere.some(t => t === w || (w.length > 3 && (t.startsWith(w) || t.endsWith(w))));
@@ -111,7 +120,7 @@
       if (frisch && !['drogerie', 'suess', 'fruehstueck'].includes(gang)) continue;
       if (gang === 'fleisch' && kat !== 'Kühlregal') continue;
       if ((gang === 'backen' || gang === 'suess') && (kat === 'Kühlregal' || kat === 'Getränke')) continue;
-      if (GANG_STICHWORTE[gang].some(passt)) return gang;
+      if (GANG_STICHWORTE[gang].some(passt) || (gang === 'drogerie' && (istHautcreme(teile) || istKnopfzelle(teile)))) return gang;
     }
     return GANG_AUS_KATEGORIE[kat] || 'sonstiges';
   }
