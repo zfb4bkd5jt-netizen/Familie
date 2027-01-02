@@ -194,7 +194,7 @@ test('Obstsorten im Namen machen andere Artikel nicht zu Obst', () => {
   const g = n => L.gangRaten(n, L.kategorieRaten(n));
   const soll = { 'Traubensaft': 'getraenke', 'Traubenzucker': 'backen', 'Orangensaft': 'getraenke', 'Joghurt Kirsche': 'molkerei', 'Marmelade Kirsche': 'fruehstueck',
     'Duschgel Mango': 'drogerie', 'TK-Mango': 'tiefkuehl', 'Glühbirne': 'sonstiges', 'Meerrettich': 'sonstiges', 'Grillkohle': 'sonstiges', 'Fencheltee': 'sonstiges',
-    'Tonpapier orange': 'sonstiges', 'passierte Tomaten': 'trocken', 'Cr2032': 'sonstiges' };
+    'Tonpapier orange': 'sonstiges', 'passierte Tomaten': 'trocken', 'Cr2032': 'drogerie' };
   for (const [n, gang] of Object.entries(soll)) assert.equal(g(n), gang, n);
 });
 
@@ -228,6 +228,13 @@ test('Gänge: Creme zum Essen ins Kühlregal, Hautcreme in die Drogerie', () => 
   assert.equal(g('Nussnougatcreme'), 'fruehstueck');
   // Eintrag, der schon mit Abteilung auf der Liste steht
   assert.equal(L.gangRaten('Bärlauchcreme', 'Kühlregal', {}), 'molkerei');
+});
+
+test('Gänge: Bagel, Knopfzelle und TK in Klammern', () => {
+  const g = n => L.gangRaten(n, 'Sonstiges', {});
+  for (const n of ['Bagel', 'Croissants', 'Laugenbagels']) assert.equal(g(n), 'brot', n);
+  for (const n of ['Cr2032', 'CR2032 Batterie', 'Knopfzellen', 'LR44']) assert.equal(g(n), 'drogerie', n);
+  for (const n of ['Croissants (TK)', 'TK-Beeren', 'Beeren, TK']) assert.equal(g(n), 'tiefkuehl', n);
 });
 
 test('Verlauf: Einträge mit wer, Text und Tagesgruppen', () => {
