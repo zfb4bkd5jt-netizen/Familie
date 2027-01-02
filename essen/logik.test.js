@@ -221,6 +221,15 @@ test('LIDL-Gänge: Gelerntes geht vor, Reihenfolge anpassbar', () => {
   assert.match(L.listeAlsText('T', L.nachGaengen(posten)), /Milch, Käse & Eier:\n- Milch/);
 });
 
+test('Gänge: Creme zum Essen ins Kühlregal, Hautcreme in die Drogerie', () => {
+  const g = n => L.gangRaten(n, L.kategorieRaten(n));
+  for (const n of ['Bärlauchcreme', 'Frischkäsecreme', 'Creme fraiche', 'Crème fraîche', 'Creme légère']) assert.equal(g(n), 'molkerei', n);
+  for (const n of ['Creme', 'Nivea Creme', 'Sonnencreme', 'Handcreme', 'Zahncreme']) assert.equal(g(n), 'drogerie', n);
+  assert.equal(g('Nussnougatcreme'), 'fruehstueck');
+  // Eintrag, der schon mit Abteilung auf der Liste steht
+  assert.equal(L.gangRaten('Bärlauchcreme', 'Kühlregal', {}), 'molkerei');
+});
+
 test('Verlauf: Einträge mit wer, Text und Tagesgruppen', () => {
   const d = { einkauf: {} };
   L.verlaufEintragen(d, '2026-11-27', { art: 'dazu', artikel: 'Milch', liste: 'lidl', wer: 'Maike' }, new Date('2026-11-27T08:00:00'));

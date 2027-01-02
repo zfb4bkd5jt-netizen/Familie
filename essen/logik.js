@@ -86,8 +86,12 @@
     fruehstueck: ['kaffee', 'kaffeebohnen', 'espresso', 'tee', 'grüntee', 'hojicha', 'kakao', 'müsli', 'cornflakes', 'haferflocken', 'honig', 'marmelade', 'konfitüre', 'nutella', 'nussnougatcreme', 'erdnussbutter'],
     backen: ['mehl', 'vollkornmehl', 'zucker', 'rohrzucker', 'puderzucker', 'vanillezucker', 'backpulver', 'hefe', 'speisestärke', 'öl', 'olivenöl', 'rapsöl', 'sonnenblumenöl', 'sesamöl', 'essig', 'balsamico', 'salz', 'meersalz', 'pfeffer', 'cayennepfeffer', 'gewürz', 'pizzagewürz', 'würzmischung', 'paprikapulver', 'chilipulver', 'chiliflocken', 'knoblauchpulver', 'zwiebelpulver', 'nelkenpulver', 'kurkuma', 'kreuzkümmel', 'kümmel', 'zimt', 'muskat', 'majoran', 'oregano', 'thymian', 'curry', 'gemahlener', 'italienische', 'brühe', 'gemüsebrühe', 'instantbrühe', 'senf', 'ketchup', 'tomatenketchup', 'mayonnaise', 'miracle', 'miracel', 'remoulade', 'sojasauce', 'mirin'],
     suess: ['chips', 'tortillachips', 'schokolade', 'kekse', 'gummibärchen', 'süßigkeiten', 'salzstangen', 'popcorn', 'nüsse', 'erdnüsse'],
-    drogerie: ['zahnpasta', 'zahnbürste', 'duschgel', 'shampoo', 'spülung', 'deo', 'seife', 'feuchttücher', 'wattepads', 'taschentücher', 'toilettenpapier', 'klopapier', 'küchenrolle', 'spülmittel', 'spülmaschinentabs', 'waschmittel', 'weichspüler', 'müllbeutel', 'frischhaltefolie', 'alufolie', 'backpapier', 'schwämme', 'schwamm', 'windeln', 'batterien', 'pflaster', 'creme', 'sonnencreme', 'putzmittel', 'reiniger']
+    drogerie: ['zahnpasta', 'zahnbürste', 'duschgel', 'shampoo', 'spülung', 'deo', 'seife', 'feuchttücher', 'wattepads', 'taschentücher', 'toilettenpapier', 'klopapier', 'küchenrolle', 'spülmittel', 'spülmaschinentabs', 'waschmittel', 'weichspüler', 'müllbeutel', 'frischhaltefolie', 'alufolie', 'backpapier', 'schwämme', 'schwamm', 'windeln', 'batterien', 'pflaster', 'sonnencreme', 'handcreme', 'fußcreme', 'gesichtscreme', 'tagescreme', 'nachtcreme', 'augencreme', 'hautcreme', 'körpercreme', 'bodycreme', 'babycreme', 'pflegecreme', 'feuchtigkeitscreme', 'wundcreme', 'wundschutzcreme', 'zahncreme', 'rasiercreme', 'cremeseife', 'cremedusche', 'putzmittel', 'reiniger']
   };
+  // "Creme" als eigenes Wort ist Hautcreme ("Nivea Creme"), außer bei "Creme fraîche" & Co.
+  // Zusammensetzungen wie "Bärlauchcreme" sind Essen und bleiben in ihrer Abteilung (Kühlregal).
+  const CREME_ESSEN = ['fraiche', 'fraîche', 'legere', 'légère', 'double'];
+  const istHautcreme = teile => teile.includes('creme') && !teile.some(t => CREME_ESSEN.includes(t));
   // Ohne Stichwort: Abteilung → Gang
   const GANG_AUS_KATEGORIE = {
     'Obst & Gemüse': 'obst', 'Brot & Backwaren': 'brot', 'Kühlregal': 'molkerei', 'Fleisch & Fisch': 'fleisch',
@@ -111,7 +115,7 @@
       if (frisch && !['drogerie', 'suess', 'fruehstueck'].includes(gang)) continue;
       if (gang === 'fleisch' && kat !== 'Kühlregal') continue;
       if ((gang === 'backen' || gang === 'suess') && (kat === 'Kühlregal' || kat === 'Getränke')) continue;
-      if (GANG_STICHWORTE[gang].some(passt)) return gang;
+      if (GANG_STICHWORTE[gang].some(passt) || (gang === 'drogerie' && istHautcreme(teile))) return gang;
     }
     return GANG_AUS_KATEGORIE[kat] || 'sonstiges';
   }
