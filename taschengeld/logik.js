@@ -17,6 +17,27 @@
   var NACHTRAEGE = [{ id: "nachtrag-2026-12-28", betrag: 500 }];
   var FLUCHER = ["Maike", "Matthias", "Günter", "Jemand anders"];
 
+  /* Farbe je Person für Münzen, Knöpfe und Liste (weiße Schrift darauf lesbar). */
+  var FARBEN = { "Maike": "#c2456b", "Matthias": "#2b78b8", "Günter": "#2f8542", "Jemand anders": "#6f767d" };
+
+  function farbe(wer) { return FARBEN[wer] || FARBEN["Jemand anders"]; }
+
+  /* Plätze für n Münzen im Glas (viewBox 190×200), von unten nach oben in versetzten Reihen.
+     Ab 15 Münzen werden sie kleiner, damit jede zu sehen ist. -> { r, plaetze: [[x, y]] } */
+  function muenzPlaetze(n) {
+    var r, plaetze;
+    for (r = 16; r >= 4; r -= 1) {
+      plaetze = [];
+      var breit = Math.floor(136 / (2 * r + 2));
+      for (var reihe = 0, y = 189 - r; y - r >= 64; reihe++, y -= 2 * r - 2) {
+        var k = reihe % 2 ? breit : breit - 1;
+        for (var i = 0; i < k; i++) plaetze.push([95 + (i - (k - 1) / 2) * (2 * r + 2), y]);
+      }
+      if (plaetze.length >= n) break;
+    }
+    return { r: Math.max(r, 4), plaetze: plaetze.slice(0, n) };
+  }
+
   function daten(d) {
     d = d && typeof d === "object" ? d : {};
     return { sonntage: Array.isArray(d.sonntage) ? d.sonntage : [], fluche: Array.isArray(d.fluche) ? d.fluche : [] };
@@ -96,7 +117,7 @@
   function euro(cent) { return Math.floor(cent / 100) + "," + String(cent % 100).padStart(2, "0") + "\u00a0€"; }
 
   global.TaschengeldLogik = {
-    KEY: KEY, TASCHENGELD: TASCHENGELD, FLUCHGELD: FLUCHGELD, START: START, FLUCHER: FLUCHER,
+    KEY: KEY, TASCHENGELD: TASCHENGELD, FLUCHGELD: FLUCHGELD, START: START, FLUCHER: FLUCHER, farbe: farbe, muenzPlaetze: muenzPlaetze,
     daten: daten, summe: summe, offeneSonntage: offeneSonntage, offeneFluche: offeneFluche,
     offeneNachtraege: offeneNachtraege, nachtragZahlen: nachtragZahlen,
     taschengeldZahlen: taschengeldZahlen, fluchgeldZahlen: fluchgeldZahlen,

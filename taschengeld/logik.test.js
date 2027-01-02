@@ -71,3 +71,20 @@ test("Nachtrag: eigener offener Posten, einzeln gezahlt und zurücknehmbar", () 
   assert.equal(T.offeneNachtraege(d).length, 1);
   assert.equal(T.spardose(d), 50);
 });
+
+test("Münzen: jede Person hat eine eigene Farbe, unbekannte Namen die neutrale", () => {
+  assert.equal(new Set(T.FLUCHER.map(T.farbe)).size, T.FLUCHER.length);
+  assert.equal(T.farbe("Oma"), T.farbe("Jemand anders"));
+});
+
+test("Münzen: für jeden Fluch ein eigener Platz im Glas, ohne Überlappung", () => {
+  assert.equal(T.muenzPlaetze(0).plaetze.length, 0);
+  for (const n of [1, 14, 15, 40, 100]) {
+    const { r, plaetze } = T.muenzPlaetze(n);
+    assert.equal(plaetze.length, n);
+    plaetze.forEach(([x, y], i) => {
+      assert.ok(x - r >= 23 && x + r <= 167 && y + r <= 193 && y - r >= 60);
+      for (const [a, b] of plaetze.slice(0, i)) assert.ok(Math.hypot(x - a, y - b) >= 2 * r - 0.5, `n=${n}`);
+    });
+  }
+});
