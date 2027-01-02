@@ -26,18 +26,23 @@ h3 + .art, .zeile:first-child { border-top: 0; padding-top: 0; }
 .glas strong { font-size: 1.35rem; letter-spacing: -.02em; }
 .glas .deckel { fill: var(--muenze); }
 .glas .bauch { fill: color-mix(in srgb, var(--muenze) 9%, var(--karte)); stroke: var(--text-leise); stroke-width: 3; }
-.muenze circle { fill: #e9b949; stroke: #b8860b; stroke-width: 2; }
-.muenze text { fill: #5f4300; font-size: 12px; font-weight: 700; text-anchor: middle; }
+.muenze circle { fill: var(--f); stroke: color-mix(in srgb, var(--f) 70%, black); stroke-width: 2; }
+.muenze text { fill: #fff; font-size: 12px; font-weight: 700; text-anchor: middle; }
 .muenze.neu { animation: fallen .45s cubic-bezier(.4, 0, .7, 1); }
 @keyframes fallen { from { transform: translateY(-130px); } }
 @media (prefers-reduced-motion: reduce) { .muenze.neu { animation: none; } }
 .flucher { flex: 1; min-width: 0; }
-.flucher button { display: block; width: 100%; min-height: 46px; margin-top: .45rem; padding: .3rem .9rem; border: 0; border-radius: var(--radius-k);
+.flucher button { display: flex; align-items: center; gap: .6rem; width: 100%; min-height: 46px; margin-top: .45rem; padding: .3rem .8rem; border: 0; border-radius: var(--radius-k);
   background: var(--linie); color: var(--text); font: inherit; font-weight: 600; text-align: left; cursor: pointer; -webkit-tap-highlight-color: transparent; }
+.flucher .punkt { width: .95rem; height: .95rem; flex: none; border-radius: 50%; background: var(--f); }
+.flucher .name { flex: 1; min-width: 0; }
+.flucher .anzahl { color: var(--text-leise); font-size: .88rem; white-space: nowrap; }
+.flucher .anzahl:empty { display: none; }
 .flucher button:active { transform: scale(.97); }
 
 .zeile .bild { width: 2.2rem; height: 2.2rem; flex: none; border-radius: 50%; display: grid; place-items: center; font-weight: 700; font-size: .9rem;
   background: color-mix(in srgb, var(--muenze) 18%, var(--karte)); color: var(--muenze); }
+.zeile .bild.person { background: var(--f); color: #fff; }
 .zeile .bild.taschengeld { background: color-mix(in srgb, var(--ok) 18%, var(--karte)); color: var(--ok); }
 .zeile b { font-weight: 650; white-space: nowrap; }
 .zeile .weg { width: 2.75rem; height: 2.75rem; margin: 0 -.8rem 0 -.5rem; flex: none; border: 0; background: none; color: var(--text-leise); font: inherit; cursor: pointer; }

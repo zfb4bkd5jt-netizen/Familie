@@ -4,12 +4,10 @@
 
   var T = window.TaschengeldLogik;
   var TAGE = ["So", "Mo", "Di", "Mi", "Do", "Fr", "Sa"];
-  /* Plätze der Münzen im Glas (viewBox 190×200), von unten nach oben. */
-  var PLAETZE = [[62, 172], [96, 172], [130, 172], [45, 142], [79, 142], [113, 142], [147, 142], [62, 112], [96, 112], [130, 112], [45, 82], [79, 82], [113, 82], [147, 82]];
-
   var NAMEN = { taschengeld: "Taschengeld", nachtrag: "Taschengeld von früher", fluchgeld: "Fluchgeld" };
 
   var $ = function (id) { return document.getElementById(id); };
+  var zaehler = {};
   var neueMuenze = false;
   var uhr = null;
 
@@ -88,18 +86,21 @@
     ]);
   }
 
-  function glasZeichnen(anzahl) {
+  /* Eine Münze je Fluch in der Farbe der Person, älteste unten. */
+  function glasZeichnen(fluche) {
     var NS = "http://www.w3.org/2000/svg";
     var svg = $("glas");
     svg.innerHTML = '<rect class="deckel" x="48" y="4" width="94" height="20" rx="8"/>' +
       '<path class="bauch" d="M56 28h78c0 14 34 18 34 44v98a24 24 0 0 1-24 24H46a24 24 0 0 1-24-24V72c0-26 34-30 34-44z"/>';
-    var sichtbar = Math.min(anzahl, PLAETZE.length);
-    for (var i = 0; i < sichtbar; i++) {
+    var p = T.muenzPlaetze(fluche.length);
+    p.plaetze.forEach(function (ort, i) {
       var g = document.createElementNS(NS, "g");
-      g.setAttribute("class", "muenze" + (neueMuenze && i === sichtbar - 1 ? " neu" : ""));
-      g.innerHTML = '<circle cx="' + PLAETZE[i][0] + '" cy="' + PLAETZE[i][1] + '" r="16"/><text x="' + PLAETZE[i][0] + '" y="' + (PLAETZE[i][1] + 4) + '">' + T.FLUCHGELD + "</text>";
+      g.setAttribute("class", "muenze" + (neueMuenze && i === fluche.length - 1 ? " neu" : ""));
+      g.style.setProperty("--f", T.farbe(fluche[i].wer));
+      g.innerHTML = '<circle cx="' + ort[0] + '" cy="' + ort[1] + '" r="' + p.r + '"/>' +
+        (p.r >= 12 ? '<text x="' + ort[0] + '" y="' + (ort[1] + 4) + '">' + T.FLUCHGELD + "</text>" : "");
       svg.appendChild(g);
-    }
+    });
     neueMuenze = false;
   }
 
@@ -123,7 +124,11 @@
     $("zahlen").replaceChildren.apply($("zahlen"), [el("h3", { text: "Noch zu zahlen" })].concat(arten.length ? arten
       : [el("p", { class: "alles-gezahlt", text: "Alles gezahlt. Sonntags kommen " + T.euro(T.TASCHENGELD) + " Taschengeld dazu." })]));
 
-    glasZeichnen(offen.length);
+    glasZeichnen(offen.slice().reverse());
+    T.FLUCHER.forEach(function (n) {
+      var k = offen.filter(function (f) { return f.wer === n; }).length;
+      zaehler[n].textContent = k ? k + " ×" : "";
+    });
     $("glas").setAttribute("aria-label", "Fluchglas mit " + offen.length + (offen.length === 1 ? " Münze" : " Münzen"));
     $("glas-betrag").textContent = T.euro(fluchgeld);
     $("glas-anzahl").textContent = offen.length ? anzahl : "Glas ist leer";
@@ -131,7 +136,7 @@
     $("fluche-bereich").hidden = !offen.length;
     $("fluche").replaceChildren.apply($("fluche"), offen.map(function (f) {
       return el("div", { class: "zeile" }, [
-        el("span", { class: "bild", "aria-hidden": "true", text: f.wer.charAt(0) }),
+        el("span", { class: "bild person", style: "--f:" + T.farbe(f.wer), "aria-hidden": "true", text: f.wer.charAt(0) }),
         el("div", {}, [el("span", { text: f.wer }), el("small", { text: zeitText(f.zeit) })]),
         el("b", { text: T.euro(f.betrag) }),
         el("button", { class: "weg", type: "button", text: "✕", "aria-label": "Eintrag von " + f.wer + " löschen", onclick: function () { fluchLoeschen(f); } })
@@ -157,7 +162,9 @@
   }
 
   T.FLUCHER.forEach(function (n) {
-    $("flucher").appendChild(el("button", { type: "button", text: n, onclick: function () { geflucht(n); } }));
+    $("flucher").appendChild(el("button", { type: "button", style: "--f:" + T.farbe(n), onclick: function () { geflucht(n); } }, [
+      el("span", { class: "punkt", "aria-hidden": "true" }), el("span", { class: "name", text: n }), zaehler[n] = el("span", { class: "anzahl" })
+    ]));
   });
   window.addEventListener("familie:aktualisiert", zeichnen);
   window.addEventListener("storage", zeichnen);
